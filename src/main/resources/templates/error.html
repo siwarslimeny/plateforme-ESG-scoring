@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.error')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('')}"></th:block>
+<main class="page">
+  <div class="err-page card">
+    <div>
+      <div class="code" th:text="${status}">404</div>
+      <h2 th:text="${status == 404} ? #{error.title.404} : #{error.title.other}">Error</h2>
+      <p class="sub" style="margin:10px auto 22px" th:text="${message != null and !message.isEmpty()} ? ${message} : #{error.msg.default}">Message</p>
+      <a class="btn" th:href="@{/home}"><i class="bi bi-house"></i> [[#{error.back}]]</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

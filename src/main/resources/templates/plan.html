@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.plan')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('plan')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.analysis}]]</p><h1>[[#{plan.title}]]</h1><p class="sub">[[#{plan.sub}]]</p></div>
+    <form class="actions" method="get" th:action="@{/plan}">
+      <select name="campaign" data-autosubmit><option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${@i18n.campaignName(c)}" th:selected="${campaign != null and c.id == campaign.id}"></option></select>
+      <select name="company" data-autosubmit th:if="${company != null}"><option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == company.id}"></option></select>
+    </form>
+  </div>
+
+  <div class="card empty" th:if="${campaign == null or company == null}"><i class="bi bi-list-check"></i>[[#{c.noCycle}]]</div>
+  <div class="card empty" th:if="${campaign != null and company != null and !a.available}"><i class="bi bi-ui-checks"></i>[[#{plan.noData}]]<br><a class="btn mt" th:href="@{/questionnaires(campaign=${campaign.id},company=${company.id})}">[[#{plan.startSelf}]]</a></div>
+
+  <th:block th:if="${campaign != null and company != null and a.available}">
+    <div class="hero-ai">
+      <div><div class="big" th:text="${a.current.overall}">0</div><small style="color:#DCE6D5">[[#{plan.current}]]</small></div>
+      <div style="flex:1;min-width:260px"><h2 th:text="${company.name}">Entity</h2><p th:text="${a.headline}"></p></div>
+      <div style="text-align:center"><div class="big" th:text="${a.projected.overall}">0</div><small style="color:#DCE6D5">[[#{plan.projected}]]</small></div>
+      <div style="text-align:center"><div class="big" th:text="${a.confidence} + '%'">0</div><small style="color:#DCE6D5">[[#{plan.confidence}]]</small></div>
+    </div>
+    <p class="hint" style="margin-top:8px">[[#{plan.engineNote}]]</p>
+
+    <div class="grid g2 mt">
+      <div class="card"><div class="card-head"><h3>[[#{plan.chart}]]</h3></div><div class="chart"><canvas id="proj"></canvas></div></div>
+      <div class="card"><div class="card-head"><h3>[[#{plan.insights}]]</h3></div>
+        <div class="ins" th:each="i : ${a.insights}" th:classappend="${i.type}"><div class="ic"><i class="bi bi-lightbulb"></i></div><div><b th:text="${i.title}"></b><span th:text="${i.text}"></span></div></div>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <div class="card-head"><h3>[[#{plan.actions}]]</h3><small th:text="#{plan.progress(${done},${#lists.size(a.recs)})}"></small></div>
+      <div class="empty" th:if="${#lists.isEmpty(a.recs)}"><i class="bi bi-check2-circle"></i>[[#{plan.noGaps}]]</div>
+      <div class="rec" th:each="r : ${a.recs}" th:classappend="${r.priority}">
+        <h4 th:text="${r.code} + ' · ' + ${r.title}">Action</h4>
+        <p th:text="${r.rationale}"></p>
+        <div class="tags">
+          <span class="badge navy" th:text="#{plan.priority(${@i18n.level(r.priority)})}"></span>
+          <span class="badge" th:text="#{plan.effort(${@i18n.level(r.effort)})}"></span>
+          <span class="badge" th:text="#{plan.impact(${@i18n.level(r.impact)})}"></span>
+          <span class="badge" th:text="${@i18n.timeline(r.timeline)}"></span>
+          <span class="badge" th:text="${r.ref}"></span>
+        </div>
+        <form class="actions" style="margin-top:12px" method="post" th:action="@{/plan/action}">
+          <input type="hidden" name="campaign" th:value="${campaign.id}"><input type="hidden" name="company" th:value="${company.id}"><input type="hidden" name="code" th:value="${r.code}">
+          <select class="status-sel" name="status"><option th:each="s : ${#strings.arraySplit('Todo,Doing,Done',',')}" th:value="${s}" th:text="${@i18n.status(s)}" th:selected="${s == r.status}"></option></select>
+          <input style="width:180px" name="owner" maxlength="60" th:value="${r.owner}" th:placeholder="#{plan.owner}">
+          <input style="width:160px" type="date" name="due" th:value="${r.due}" th:title="#{plan.due}">
+          <button class="btn sm ghost" type="submit"><i class="bi bi-save"></i> [[#{c.save}]]</button>
+        </form>
+      </div>
+    </div>
+  </th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+<script th:if="${campaign != null and company != null and a.available}" th:inline="javascript">
+document.addEventListener('DOMContentLoaded', function () {
+  var CL = /*[[${chartLabels}]]*/ {}, ch = /*[[${chart}]]*/ {}, P = ISSAS.pal;
+  ISSAS.chart('proj', 'bar', {labels: [CL.e, CL.s, CL.g, CL.overall], datasets: [
+    {label: CL.current, data: ch.current, backgroundColor: P.em, borderRadius: 8},
+    {label: CL.projected, data: ch.projected, backgroundColor: P.amber, borderRadius: 8}]});
+});
+</script>
+</body>
+</html>

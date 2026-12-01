@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.evidence')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('evidence')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.audit}]]</p><h1>[[#{ev.title}]]</h1><p class="sub">[[#{ev.sub}]]</p></div>
+    <div class="actions"><button class="btn" data-open="dlgUpload"><i class="bi bi-cloud-arrow-up"></i> [[#{ev.upload}]]</button></div>
+  </div>
+  <div class="grid g3" style="margin-bottom:20px">
+    <div class="card kpi"><div class="chip navy"><i class="bi bi-files"></i></div><div><div class="v" th:text="${cTotal}">0</div><div class="l">[[#{ev.kpi.docs}]]</div></div></div>
+    <div class="card kpi"><div class="chip"><i class="bi bi-link-45deg"></i></div><div><div class="v" th:text="${cCriteria}">0</div><div class="l">[[#{ev.kpi.linked}]]</div></div></div>
+    <div class="card kpi"><div class="chip amber"><i class="bi bi-hdd"></i></div><div><div class="v" th:text="${cSize} + ' MB'">0</div><div class="l">[[#{ev.kpi.size}]]</div></div></div>
+  </div>
+  <div class="card">
+    <form class="filters" method="get" th:action="@{/evidence}">
+      <input type="search" name="q" th:value="${q}" th:placeholder="#{ev.search}">
+      <select name="company" data-autosubmit><option value="">[[#{c.allEntities}]]</option><option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == fCompany}"></option></select>
+      <select name="campaign" data-autosubmit><option value="">[[#{c.allCycles}]]</option><option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${@i18n.campaignName(c)}" th:selected="${c.id == fCampaign}"></option></select>
+      <select name="pillar" data-autosubmit><option value="">[[#{c.allPillars}]]</option><option value="E" th:selected="${fPillar == 'E'}" th:text="#{pillar.E}">E</option><option value="S" th:selected="${fPillar == 'S'}" th:text="#{pillar.S}">S</option><option value="G" th:selected="${fPillar == 'G'}" th:text="#{pillar.G}">G</option></select>
+      <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i> [[#{c.filter}]]</button><a class="btn ghost sm" th:href="@{/evidence}">[[#{c.reset}]]</a>
+    </form>
+    <div class="empty" th:if="${#lists.isEmpty(items)}"><i class="bi bi-folder2-open"></i>[[#{ev.none}]]</div>
+    <div class="table-wrap" th:if="${!#lists.isEmpty(items)}"><table>
+      <thead><tr><th>[[#{ev.col.doc}]]</th><th>[[#{c.entity}]]</th><th>[[#{c.cycle}]]</th><th>[[#{c.pillar}]]</th><th>[[#{c.criterion}]]</th><th>[[#{ev.col.added}]]</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="e : ${items}">
+          <td><span class="name" th:text="${e.title}"></span><small><i class="bi bi-paperclip"></i> <span th:text="${e.fileName} + ' · ' + ${e.sizeLabel}"></span></small>
+            <small th:if="${!#strings.isEmpty(e.comment)}"><i class="bi bi-chat-left-text"></i> <span th:text="${e.comment}"></span></small></td>
+          <td th:text="${names[e.companyId]}"></td>
+          <td th:text="${campNames[e.campaignId]}"></td>
+          <td><span class="pill" th:classappend="${e.pillar}" th:text="${e.pillar}"></span></td>
+          <td th:text="${#strings.isEmpty(e.questionCode)} ? '—' : ${e.questionCode}"></td>
+          <td><span th:text="${e.date}"></span></td>
+          <td><div class="row-actions">
+            <a class="btn sm ghost" th:href="@{/evidence/download/{id}(id=${e.id})}" th:title="#{ev.download}"><i class="bi bi-download"></i></a>
+            <button class="btn sm ghost" type="button" data-open="dlgReplace" th:data-action="@{/evidence/replace/{id}(id=${e.id})}" th:data-title="${e.title}" th:title="#{ev.replace}"><i class="bi bi-arrow-repeat"></i></button>
+            <form th:action="@{/evidence/delete/{id}(id=${e.id})}" method="post" th:data-confirm="#{ev.confirmDelete}"><button class="btn sm danger" th:title="#{c.delete}"><i class="bi bi-trash"></i></button></form>
+          </div></td>
+        </tr>
+      </tbody></table></div>
+  </div>
+</main>
+<dialog id="dlgUpload">
+  <form method="post" enctype="multipart/form-data" th:action="@{/evidence/upload}">
+    <div class="dlg-head"><h3>[[#{ev.upload}]]</h3><button type="button" class="x" data-close>&times;</button></div>
+    <div class="dlg-body">
+      <div class="field"><label>[[#{c.title}]]</label><input name="title" required maxlength="120" th:placeholder="#{ev.titlePh}"></div>
+      <div class="row2">
+        <div class="field"><label>[[#{c.cycle}]]</label><select name="campaign"><option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${@i18n.campaignName(c)}"></option></select></div>
+        <div class="field"><label>[[#{c.entity}]]</label><select name="company"><option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}"></option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>[[#{c.pillar}]]</label><select name="pillar"><option value="E" th:text="#{pillar.E}">E</option><option value="S" th:text="#{pillar.S}">S</option><option value="G" th:text="#{pillar.G}">G</option></select></div>
+        <div class="field"><label>[[#{ev.related}]]</label><select name="questionCode"><option value="" th:text="#{ev.general}">General</option><option th:each="q : ${questions}" th:value="${q.code}" th:text="${q.code} + ' · ' + ${#strings.abbreviate(@i18n.qText(q),38)}"></option></select></div>
+      </div>
+      <div class="field"><label>[[#{ev.note}]]</label><input name="comment" maxlength="200"></div>
+      <div class="field"><label>[[#{c.file}]]</label><input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg"><p class="hint">[[#{ev.fileHint}]]</p></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-close>[[#{c.cancel}]]</button><button class="btn" type="submit">[[#{ev.uploadBtn}]]</button></div>
+  </form>
+</dialog>
+<dialog id="dlgReplace">
+  <form method="post" enctype="multipart/form-data" th:action="@{/evidence/replace/0}">
+    <div class="dlg-head"><h3 class="dlg-title">[[#{ev.replace}]]</h3><button type="button" class="x" data-close>&times;</button></div>
+    <div class="dlg-body"><div class="field"><label>[[#{ev.newFile}]]</label><input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg"><p class="hint">[[#{ev.fileHint}]]</p></div></div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-close>[[#{c.cancel}]]</button><button class="btn" type="submit">[[#{ev.replaceBtn}]]</button></div>
+  </form>
+</dialog>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.home')}"></head>
+<body>
+<!-- IMAGES: every picture of this page lives in /static/img/slots/. Replace a file with your own image keeping the same name (see IMAGES.md). -->
+<th:block th:replace="~{fragments/layout :: pubnav}"></th:block>
+
+<section class="pub-hero">
+  <div class="inner">
+    <span class="tagline"><i class="bi bi-shield-check"></i> [[#{h.tag}]]</span>
+    <h1>[[#{h.hero.a}]] <em>[[#{h.hero.b}]]</em></h1>
+    <p class="lead">[[#{h.hero.lead}]]</p>
+    <div class="actions">
+      <a class="btn tan" href="#iso14001"><i class="bi bi-compass"></i> [[#{h.cta.explore}]]</a>
+      <a class="btn light" th:href="${loggedIn} ? @{/dashboard} : @{/login}"><i class="bi bi-box-arrow-in-right"></i> <span th:text="${loggedIn} ? #{nav.dashboard} : #{pub.signin}">Sign in</span></a>
+    </div>
+    <div class="pub-stats">
+      <div><b>2</b><small>[[#{h.stat.std}]]</small></div>
+      <div><b>24</b><small>[[#{h.stat.crit}]]</small></div>
+      <div><b>3</b><small>[[#{h.stat.pil}]]</small></div>
+      <div><b>0</b><small>[[#{h.stat.cert}]]</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="about">
+  <div class="split">
+    <div>
+      <p class="eyebrow">[[#{h.about.eyebrow}]]</p>
+      <h2>[[#{h.about.h2}]]</h2>
+      <p>[[#{h.about.p1}]]</p><p>[[#{h.about.p2}]]</p>
+      <ul class="facts">
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.about.f1}]]</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.about.f2}]]</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.about.f3}]]</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.about.f4}]]</span></li>
+      </ul>
+    </div>
+    <figure class="img-slot ar-4-3"><img th:src="@{/img/slots/ISSAS.png}" th:alt="#{h.cap.about}" loading="lazy"><figcaption th:text="#{h.cap.about}"></figcaption></figure>
+  </div>
+</section>
+
+<!-- ===================== ISO 14001 ===================== -->
+<section class="sec" id="iso14001">
+  <div class="split">
+    <div>
+      <p class="eyebrow">[[#{h.i14.eyebrow}]]</p>
+      <h2>[[#{h.i14.h2}]]</h2>
+      <p>[[#{h.i14.p1}]]</p><p>[[#{h.i14.p2}]]</p>
+      <ul class="facts">
+        <li><i class="bi bi-patch-check"></i><span>[[#{h.i14.f1}]]</span></li>
+        <li><i class="bi bi-arrow-repeat"></i><span>[[#{h.i14.f2}]]</span></li>
+        <li><i class="bi bi-diagram-3"></i><span>[[#{h.i14.f3}]]</span></li>
+        <li><i class="bi bi-cloud-sun"></i><span>[[#{h.i14.f4}]]</span></li>
+      </ul>
+    </div>
+    <figure class="img-slot ar-16-9"><img th:src="@{/img/slots/iso14001.jpg}" th:alt="#{h.cap.iso14001main}" loading="lazy"><figcaption th:text="#{h.cap.iso14001main}"></figcaption></figure>
+  </div>
+  <div class="timeline">
+    <div><b>[[#{h.i14.t1}]]</b><small>[[#{h.i14.t1d}]]</small></div>
+    <div><b>[[#{h.i14.t2}]]</b><small>[[#{h.i14.t2d}]]</small></div>
+    <div><b>[[#{h.i14.t3}]]</b><small>[[#{h.i14.t3d}]]</small></div>
+    <div><b>[[#{h.i14.t4}]]</b><small>[[#{h.i14.t4d}]]</small></div>
+  </div>
+  <h3 style="margin:34px 0 4px;font-size:24px">[[#{h.pdca.h}]]</h3>
+  <div class="pdca">
+    <div><b>[[#{h.pdca.p}]]</b><small>[[#{h.pdca.pd}]]</small></div>
+    <div><b>[[#{h.pdca.d}]]</b><small>[[#{h.pdca.dd}]]</small></div>
+    <div><b>[[#{h.pdca.c}]]</b><small>[[#{h.pdca.cd}]]</small></div>
+    <div><b>[[#{h.pdca.a}]]</b><small>[[#{h.pdca.ad}]]</small></div>
+  </div>
+  <div class="card" style="margin-top:30px">
+    <div class="card-head"><h3>[[#{h.cl.h}]]</h3></div>
+    <div class="table-wrap"><table class="cmp">
+      <thead><tr><th>[[#{h.cl.col1}]]</th><th>[[#{h.cl.col2}]]</th><th>[[#{h.cl.col3}]]</th><th>[[#{h.cl.col4}]]</th></tr></thead>
+      <tbody>
+        <tr><td>4</td><td th:text="#{h.cl.1.t}">t</td><td th:text="#{h.cl.1.d}">d</td><td><span class="badge ok">—</span></td></tr>
+        <tr><td>5</td><td th:text="#{h.cl.2.t}">t</td><td th:text="#{h.cl.2.d}">d</td><td><span class="badge ok">E1</span></td></tr>
+        <tr><td>6</td><td th:text="#{h.cl.3.t}">t</td><td th:text="#{h.cl.3.d}">d</td><td><span class="badge ok">E2 · E3 · E4</span></td></tr>
+        <tr><td>7</td><td th:text="#{h.cl.4.t}">t</td><td th:text="#{h.cl.4.d}">d</td><td><span class="badge ok">—</span></td></tr>
+        <tr><td>8</td><td th:text="#{h.cl.5.t}">t</td><td th:text="#{h.cl.5.d}">d</td><td><span class="badge ok">E5 · E6 · E8</span></td></tr>
+        <tr><td>9</td><td th:text="#{h.cl.6.t}">t</td><td th:text="#{h.cl.6.d}">d</td><td><span class="badge ok">E3 · E7</span></td></tr>
+        <tr><td>10</td><td th:text="#{h.cl.7.t}">t</td><td th:text="#{h.cl.7.d}">d</td><td><span class="badge ok">—</span></td></tr>
+      </tbody></table></div>
+    <p class="hint" style="margin-top:10px">[[#{h.cl.note}]]</p>
+  </div>
+  <div class="split rev" style="margin-top:34px">
+    <figure class="img-slot ar-4-3"><img th:src="@{/img/slots/iso140012.jpg}" th:alt="#{h.cap.iso14001side}" loading="lazy"><figcaption th:text="#{h.cap.iso14001side}"></figcaption></figure>
+    <div>
+      <h3 style="font-size:24px;margin-bottom:10px">[[#{h.i14.ben}]]</h3>
+      <ul class="facts">
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.i14.b1}]]</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.i14.b2}]]</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.i14.b3}]]</span></li>
+        <li><i class="bi bi-check-circle-fill"></i><span>[[#{h.i14.b4}]]</span></li>
+      </ul>
+      <div class="notice" style="margin-top:18px"><i class="bi bi-clipboard2-check"></i><div>[[#{h.i14.audit}]]</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ISO 26000 ===================== -->
+<div class="band" id="iso26000">
+<section class="sec">
+  <div class="split rev">
+    <figure class="img-slot ar-16-9"><img th:src="@{/img/slots/iso26000.jpg}" th:alt="#{h.cap.iso26000main}" loading="lazy"><figcaption th:text="#{h.cap.iso26000main}"></figcaption></figure>
+    <div>
+      <p class="eyebrow">[[#{h.i26.eyebrow}]]</p>
+      <h2>[[#{h.i26.h2}]]</h2>
+      <p>[[#{h.i26.p1}]]</p><p>[[#{h.i26.p2}]]</p>
+      <ul class="facts">
+        <li><i class="bi bi-slash-circle"></i><span>[[#{h.i26.f1}]]</span></li>
+        <li><i class="bi bi-globe2"></i><span>[[#{h.i26.f2}]]</span></li>
+        <li><i class="bi bi-1-circle"></i><span>[[#{h.i26.f3}]]</span></li>
+        <li><i class="bi bi-list-ol"></i><span>[[#{h.i26.f4}]]</span></li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin:38px 0 0;font-size:24px">[[#{h.pr.h}]]</h3>
+  <div class="principles">
+    <div><i class="bi bi-1-circle"></i><span th:text="#{h.pr.1}">p</span></div>
+    <div><i class="bi bi-2-circle"></i><span th:text="#{h.pr.2}">p</span></div>
+    <div><i class="bi bi-3-circle"></i><span th:text="#{h.pr.3}">p</span></div>
+    <div><i class="bi bi-4-circle"></i><span th:text="#{h.pr.4}">p</span></div>
+    <div><i class="bi bi-5-circle"></i><span th:text="#{h.pr.5}">p</span></div>
+    <div><i class="bi bi-6-circle"></i><span th:text="#{h.pr.6}">p</span></div>
+    <div><i class="bi bi-7-circle"></i><span th:text="#{h.pr.7}">p</span></div>
+  </div>
+  <h3 style="margin:38px 0 0;font-size:24px">[[#{h.cs.h}]]</h3>
+  <div class="subjects">
+    <div class="subject"><div class="n">6.2</div><b th:text="#{h.cs.1.t}">t</b><small th:text="#{h.cs.1.d}">d</small><div class="codes"><span class="badge ok">G1</span><span class="badge ok">G4</span><span class="badge ok">G5</span></div></div>
+    <div class="subject"><div class="n">6.3</div><b th:text="#{h.cs.2.t}">t</b><small th:text="#{h.cs.2.d}">d</small><div class="codes"><span class="badge ok">S2</span><span class="badge ok">S4</span><span class="badge ok">S7</span></div></div>
+    <div class="subject"><div class="n">6.4</div><b th:text="#{h.cs.3.t}">t</b><small th:text="#{h.cs.3.d}">d</small><div class="codes"><span class="badge ok">S1</span><span class="badge ok">S2</span><span class="badge ok">S3</span></div></div>
+    <div class="subject"><div class="n">6.5</div><b th:text="#{h.cs.4.t}">t</b><small th:text="#{h.cs.4.d}">d</small><div class="codes"><span class="badge ok">E1–E8</span></div></div>
+    <div class="subject"><div class="n">6.6</div><b th:text="#{h.cs.5.t}">t</b><small th:text="#{h.cs.5.d}">d</small><div class="codes"><span class="badge ok">G2</span><span class="badge ok">G6</span><span class="badge ok">G7</span><span class="badge ok">S8</span></div></div>
+    <div class="subject"><div class="n">6.7</div><b th:text="#{h.cs.6.t}">t</b><small th:text="#{h.cs.6.d}">d</small><div class="codes"><span class="badge ok">S6</span></div></div>
+    <div class="subject"><div class="n">6.8</div><b th:text="#{h.cs.7.t}">t</b><small th:text="#{h.cs.7.d}">d</small><div class="codes"><span class="badge ok">S5</span></div></div>
+  </div>
+  <div class="split" style="margin-top:34px">
+    <div class="card"><h3 style="font-size:20px;margin-bottom:8px">[[#{h.i26.int}]]</h3><p style="color:var(--mut)">[[#{h.i26.intd}]]</p></div>
+    <figure class="img-slot ar-16-9"><img th:src="@{/img/slots/iso260002.jpg}" th:alt="#{h.cap.iso26000side}" loading="lazy"><figcaption th:text="#{h.cap.iso26000side}"></figcaption></figure>
+  </div>
+</section>
+</div>
+
+<!-- ===================== COMPARISON ===================== -->
+<section class="sec" id="compare">
+  <h2>[[#{h.cmp.h}]]</h2>
+  <p class="sub">[[#{h.cmp.sub}]]</p>
+  <div class="card"><div class="table-wrap"><table class="cmp">
+    <thead><tr><th></th><th>[[#{h.cmp.th1}]]</th><th>[[#{h.cmp.th2}]]</th><th>[[#{h.cmp.th3}]]</th></tr></thead>
+    <tbody>
+      <tr><td th:text="#{h.cmp.r1}">r</td><td th:text="#{h.cmp.v1}">a</td><td th:text="#{h.cmp.v2}">b</td><td th:text="#{h.cmp.v3}">c</td></tr>
+      <tr><td th:text="#{h.cmp.r2}">r</td><td th:text="#{h.cmp.v4}">a</td><td th:text="#{h.cmp.v5}">b</td><td th:text="#{h.cmp.v6}">c</td></tr>
+      <tr><td th:text="#{h.cmp.r3}">r</td><td th:text="#{h.cmp.v7}">a</td><td th:text="#{h.cmp.v8}">b</td><td th:text="#{h.cmp.v9}">c</td></tr>
+      <tr><td th:text="#{h.cmp.r4}">r</td><td th:text="#{h.cmp.v10}">a</td><td th:text="#{h.cmp.v11}">b</td><td th:text="#{h.cmp.v12}">c</td></tr>
+      <tr><td th:text="#{h.cmp.r5}">r</td><td th:text="#{h.cmp.v13}">a</td><td th:text="#{h.cmp.v14}">b</td><td th:text="#{h.cmp.v15}">c</td></tr>
+      <tr><td th:text="#{h.cmp.r6}">r</td><td th:text="#{h.cmp.v16}">a</td><td th:text="#{h.cmp.v17}">b</td><td th:text="#{h.cmp.v18}">c</td></tr>
+    </tbody></table></div></div>
+</section>
+
+<!-- ===================== TUNISIA ===================== -->
+<div class="dark-band" id="tunisia">
+<section class="sec">
+  <div class="split">
+    <div>
+      <p class="eyebrow" style="color:var(--tan)">[[#{h.tn.eyebrow}]]</p>
+      <h2>[[#{pub.tn.title}]]</h2>
+      <p style="color:#C9D8C3">[[#{pub.tn.sub}]]</p>
+    </div>
+    <figure class="img-slot ar-16-9"><img th:src="@{/img/slots/tunisie.webp}" th:alt="#{h.cap.tunisia}" loading="lazy"><figcaption th:text="#{h.cap.tunisia}"></figcaption></figure>
+  </div>
+  <div class="tn" style="margin-top:30px">
+    <div class="card"><div class="ic"><i class="bi bi-bookmark-star"></i></div><h3 style="color:var(--navy)">INNORPI</h3><p style="color:var(--mut)">[[#{pub.tn.innorpi}]]</p></div>
+    <div class="card"><div class="ic"><i class="bi bi-journal-text"></i></div><h3 style="color:var(--navy)">[[#{h.tn.law}]]</h3><p style="color:var(--mut)">[[#{pub.tn.law}]]</p></div>
+    <div class="card"><div class="ic"><i class="bi bi-bar-chart-line"></i></div><h3 style="color:var(--navy)">CMF · BVMT</h3><p style="color:var(--mut)">[[#{pub.tn.cmf}]]</p></div>
+    <div class="card"><div class="ic"><i class="bi bi-tree"></i></div><h3 style="color:var(--navy)">ANPE</h3><p style="color:var(--mut)">[[#{pub.tn.anpe}]]</p></div>
+    <div class="card"><div class="ic"><i class="bi bi-lightning-charge"></i></div><h3 style="color:var(--navy)">ANME</h3><p style="color:var(--mut)">[[#{pub.tn.anme}]]</p></div>
+    <div class="card"><div class="ic"><i class="bi bi-shield-lock"></i></div><h3 style="color:var(--navy)">INPDP</h3><p style="color:var(--mut)">[[#{pub.tn.inpdp}]]</p></div>
+  </div>
+  <p class="srcs" style="color:#C9D8C3"><b th:text="#{pub.sources}">Sources:</b>
+    <a style="color:var(--tan)" href="https://committee.iso.org/standard/88209.html" target="_blank" rel="noopener">ISO 14001:2015/Amd 1:2024 <i class="bi bi-box-arrow-up-right"></i></a>
+    <a style="color:var(--tan)" href="https://www.leconomistemaghrebin.com/2023/10/13/la-tunisie-compte-17-517-normes-a-son-actif-selon-linnorpi/" target="_blank" rel="noopener">INNORPI · L'Économiste Maghrébin <i class="bi bi-box-arrow-up-right"></i></a>
+    <a style="color:var(--tan)" href="https://www.webmanagercenter.com/2022/10/11/493930/tunisie-appel-a-lamendement-de-la-loi-sur-la-responsabilite-societale-des-entreprises/" target="_blank" rel="noopener">Loi 2018-35 · Webmanagercenter <i class="bi bi-box-arrow-up-right"></i></a>
+    <a style="color:var(--tan)" href="https://www.bvmt.com.tn/sites/default/files/articles/guide-de-reporting-esg_0.pdf" target="_blank" rel="noopener">Guide ESG · CMF / BVMT <i class="bi bi-box-arrow-up-right"></i></a></p>
+  <p class="srcs" style="color:#C9D8C3;margin-top:8px">[[#{h.tn.disc}]]</p>
+</section>
+</div>
+
+<!-- ===================== METHOD ===================== -->
+<section class="sec" id="method">
+  <div class="split rev">
+    <figure class="img-slot ar-4-3"><img th:src="@{/img/slots/evaluation.png}" th:alt="#{h.cap.method}" loading="lazy"><figcaption th:text="#{h.cap.method}"></figcaption></figure>
+    <div>
+      <p class="eyebrow">[[#{h.m.eyebrow}]]</p>
+      <h2>[[#{h.m.h2}]]</h2>
+      <p>[[#{h.m.sub}]]</p>
+      <p>[[#{h.m.formula}]]</p>
+      <p>[[#{h.m.tiers}]]</p>
+    </div>
+  </div>
+  <div class="steps" style="margin-top:38px">
+    <div class="step"><i class="bi bi-flag"></i><b>[[#{h.m.s1}]]</b><small>[[#{h.m.s1d}]]</small></div>
+    <div class="step"><i class="bi bi-ui-checks"></i><b>[[#{h.m.s2}]]</b><small>[[#{h.m.s2d}]]</small></div>
+    <div class="step"><i class="bi bi-paperclip"></i><b>[[#{h.m.s3}]]</b><small>[[#{h.m.s3d}]]</small></div>
+    <div class="step"><i class="bi bi-graph-up-arrow"></i><b>[[#{h.m.s4}]]</b><small>[[#{h.m.s4d}]]</small></div>
+  </div>
+  <h3 style="margin:34px 0 0;font-size:22px">[[#{h.m.scale}]]</h3>
+  <div class="scale-row">
+    <div><b>0</b><small th:text="#{scale.0}">0</small></div><div><b>1</b><small th:text="#{scale.1}">1</small></div><div><b>2</b><small th:text="#{scale.2}">2</small></div><div><b>3</b><small th:text="#{scale.3}">3</small></div><div><b>4</b><small th:text="#{scale.4}">4</small></div>
+  </div>
+</section>
+
+<!-- ===================== GALLERY ===================== -->
+<div class="band">
+<section class="sec">
+  <p class="eyebrow">[[#{h.g.eyebrow}]]</p>
+  <h2 style="margin-bottom:24px">[[#{h.g.h2}]]</h2>
+  <div class="gallery">
+    <figure class="img-slot "><img th:src="@{/img/slots/energie.jpg}" th:alt="#{h.g.c1}" loading="lazy"><figcaption th:text="#{h.g.c1}"></figcaption></figure>
+    <figure class="img-slot "><img th:src="@{/img/slots/equipe.webp}" th:alt="#{h.g.c2}" loading="lazy"><figcaption th:text="#{h.g.c2}"></figcaption></figure>
+    <figure class="img-slot "><img th:src="@{/img/slots/production.jpeg}" th:alt="#{h.g.c3}" loading="lazy"><figcaption th:text="#{h.g.c3}"></figcaption></figure>
+    <figure class="img-slot "><img th:src="@{/img/slots/eau.jpg}" th:alt="#{h.g.c4}" loading="lazy"><figcaption th:text="#{h.g.c4}"></figcaption></figure>
+    <figure class="img-slot "><img th:src="@{/img/slots/communaute.jpg}" th:alt="#{h.g.c5}" loading="lazy"><figcaption th:text="#{h.g.c5}"></figcaption></figure>
+    <figure class="img-slot wide"><img th:src="@{/img/slots/site.png}" th:alt="#{h.g.c6}" loading="lazy"><figcaption th:text="#{h.g.c6}"></figcaption></figure>
+  </div>
+</section>
+</div>
+
+<!-- ===================== FAQ ===================== -->
+<section class="sec" id="faq">
+  <h2 style="margin-bottom:22px">[[#{h.faq.h}]]</h2>
+  <div class="faq">
+    <details><summary th:text="#{h.faq.1.q}">q</summary><p th:text="#{h.faq.1.a}">a</p></details>
+    <details><summary th:text="#{h.faq.2.q}">q</summary><p th:text="#{h.faq.2.a}">a</p></details>
+    <details><summary th:text="#{h.faq.3.q}">q</summary><p th:text="#{h.faq.3.a}">a</p></details>
+    <details><summary th:text="#{h.faq.4.q}">q</summary><p th:text="#{h.faq.4.a}">a</p></details>
+    <details><summary th:text="#{h.faq.5.q}">q</summary><p th:text="#{h.faq.5.a}">a</p></details>
+    <details><summary th:text="#{h.faq.6.q}">q</summary><p th:text="#{h.faq.6.a}">a</p></details>
+  </div>
+</section>
+
+<section class="pub-cta">
+  <div><h2>[[#{h.cta.h}]]</h2><p>[[#{h.cta.p}]]</p></div>
+  <a class="btn tan" th:href="${loggedIn} ? @{/dashboard} : @{/login}"><i class="bi bi-box-arrow-in-right"></i> <span th:text="${loggedIn} ? #{nav.dashboard} : #{pub.signin}">Sign in</span></a>
+</section>
+<p class="disclaimer">[[#{pub.disclaimer}]]</p>
+<div class="footer" style="margin-top:30px">[[#{footer.text}]]</div>
+</body>
+</html>

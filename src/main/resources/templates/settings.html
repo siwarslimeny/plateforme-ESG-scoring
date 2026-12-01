@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.settings')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('settings')}"></th:block>
+<main class="page">
+  <div class="page-head"><div><p class="eyebrow">[[#{set.account}]]</p><h1>[[#{title.settings}]]</h1><p class="sub">[[#{set.sub}]]</p></div></div>
+  <div class="grid g12">
+    <div class="card" style="text-align:center;align-self:start">
+      <span class="avatar" style="width:84px;height:84px;font-size:30px;border-radius:24px;margin:0 auto 14px" th:text="${user.initials}">AT</span>
+      <h3 th:text="${user.name}">Name</h3><p class="sub" th:text="${user.email}"></p>
+      <p class="mt"><span class="badge navy" th:text="#{role.auditor}">Auditor</span></p>
+      <p class="sub mt"><i class="bi bi-building"></i> <span th:text="${settings.organisation}"></span></p>
+      <p class="sub" style="font-size:12.5px;margin-top:10px">[[#{set.lastSignIn}]] <span th:text="${user.lastLogin}"></span></p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-head"><h3>[[#{set.personal}]]</h3></div>
+        <form method="post" th:action="@{/settings/profile}">
+          <div class="row2"><div class="field"><label>[[#{set.fullName}]]</label><input name="name" th:value="${user.name}" required></div><div class="field"><label>[[#{set.email}]]</label><input name="email" type="email" th:value="${user.email}" required></div></div>
+          <div class="row2"><div class="field"><label>[[#{set.phone}]]</label><input name="phone" th:value="${user.phone}"></div>
+            <div class="field"><label>[[#{set.language}]]</label><select name="language"><option value="en" th:selected="${user.language == 'en'}">English</option><option value="fr" th:selected="${user.language == 'fr'}">Français</option><option value="ar" th:selected="${user.language == 'ar'}">العربية</option></select></div></div>
+          <button class="btn" type="submit">[[#{c.save}]]</button>
+        </form>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3>[[#{set.org}]]</h3></div>
+        <form method="post" th:action="@{/settings/organisation}">
+          <div class="field"><label>[[#{set.orgName}]]</label><input name="organisation" th:value="${settings.organisation}" required maxlength="120"><p class="hint">[[#{set.orgHint}]]</p></div>
+          <button class="btn" type="submit">[[#{c.save}]]</button>
+        </form>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3>[[#{set.password}]]</h3></div>
+        <form method="post" th:action="@{/settings/password}">
+          <div class="field"><label>[[#{set.pwCurrent}]]</label><input type="password" name="current" required></div>
+          <div class="row2"><div class="field"><label>[[#{set.pwNew}]]</label><input type="password" name="next" minlength="8" required></div><div class="field"><label>[[#{set.pwConfirm}]]</label><input type="password" name="confirm" minlength="8" required></div></div>
+          <button class="btn navy" type="submit">[[#{set.pwUpdate}]]</button>
+        </form>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3>[[#{set.scoring}]]</h3></div>
+        <form method="post" th:action="@{/settings/scoring}">
+          <p class="sub" style="margin-bottom:14px">[[#{set.scoringText}]]</p>
+          <div class="row2" style="grid-template-columns:repeat(3,1fr)">
+            <div class="field"><label>[[#{pillar.E}]] (%)</label><input type="number" name="weightE" min="0" max="100" th:value="${settings.weightE}" required></div>
+            <div class="field"><label>[[#{pillar.S}]] (%)</label><input type="number" name="weightS" min="0" max="100" th:value="${settings.weightS}" required></div>
+            <div class="field"><label>[[#{pillar.G}]] (%)</label><input type="number" name="weightG" min="0" max="100" th:value="${settings.weightG}" required></div>
+          </div>
+          <p class="hint" style="margin-bottom:14px" th:text="#{set.bankInfo(${questionCount})}"></p>
+          <button class="btn" type="submit">[[#{set.saveWeights}]]</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

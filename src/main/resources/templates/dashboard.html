@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.dashboard')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('dashboard')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow" th:text="#{dash.workspace(${organisation})}">Workspace</p>
+      <h1 th:text="#{dash.welcome(${#strings.arraySplit(user.name,' ')[0]})}">Welcome</h1>
+      <p class="sub" th:if="${campaign != null}">[[#{dash.currentCycle}]] <b th:text="${campaignLabel}"></b> · <span th:replace="~{fragments/layout :: status(${campaign.status})}"></span></p>
+      <p class="sub" th:if="${campaign == null}">[[#{dash.noCycle}]]</p>
+    </div>
+    <div class="actions">
+      <form method="get" th:action="@{/dashboard}" th:if="${campaign != null}"><select name="campaign" data-autosubmit><option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${@i18n.campaignName(c)}" th:selected="${c.id == campaign.id}"></option></select></form>
+      <a class="btn ghost" th:href="@{/results}"><i class="bi bi-award"></i> [[#{nav.results}]]</a>
+      <a class="btn" th:href="@{/questionnaires}"><i class="bi bi-ui-checks"></i> [[#{dash.openSelf}]]</a>
+    </div>
+  </div>
+
+  <div class="card empty" th:if="${campaign == null}"><i class="bi bi-inbox"></i>[[#{c.nothing}]]</div>
+
+  <th:block th:if="${campaign != null}">
+
+    <div class="grid g4">
+      <div class="card kpi"><div class="chip"><i class="bi bi-award"></i></div><div><div class="v"><span th:text="${kpiAvg}">0</span><span class="delta" th:if="${kpiDelta != null}" th:classappend="${kpiDelta >= 0} ? 'up' : 'down'" th:text="${(kpiDelta >= 0 ? '▲ ' : '▼ ') + (kpiDelta >= 0 ? kpiDelta : -kpiDelta)}"></span></div><div class="l">[[#{dash.kpi.avg}]]</div></div></div>
+      <div class="card kpi"><div class="chip navy"><i class="bi bi-buildings"></i></div><div><div class="v" th:text="${kpiEntities}">0</div><div class="l">[[#{dash.kpi.entities}]]</div></div></div>
+      <div class="card kpi"><div class="chip amber"><i class="bi bi-check2-circle"></i></div><div><div class="v" th:text="${kpiCompletion} + '%'">0</div><div class="l">[[#{dash.kpi.completion}]]</div></div></div>
+      <div class="card kpi"><div class="chip rose"><i class="bi bi-folder2-open"></i></div><div><div class="v" th:text="${kpiEvidence}">0</div><div class="l">[[#{dash.kpi.docs}]]</div></div></div>
+    </div>
+
+    <div class="grid g21 mt">
+      <div class="card"><div class="card-head"><h3>[[#{dash.pillars}]]</h3><small>[[#{dash.pillars.sub}]]</small></div><div class="chart"><canvas id="pillars"></canvas></div></div>
+      <div class="card"><div class="card-head"><h3>[[#{dash.maturity}]]</h3></div><div class="chart"><canvas id="tiers"></canvas></div></div>
+    </div>
+    <div class="grid g2 mt">
+      <div class="card"><div class="card-head"><h3>[[#{dash.trend}]]</h3><small>[[#{dash.trend.sub}]]</small></div><div class="chart sm"><canvas id="trend"></canvas></div></div>
+      <div class="card"><div class="card-head"><h3>[[#{dash.byEntity}]]</h3></div><div class="chart sm"><canvas id="entities"></canvas></div></div>
+    </div>
+
+    <div class="grid g2 mt">
+      <div class="card">
+        <div class="card-head"><h3>[[#{dash.alerts}]]</h3><small>[[#{dash.alerts.sub}]]</small></div>
+        <div class="empty" th:if="${#lists.isEmpty(alertTexts)}"><i class="bi bi-check2-circle"></i>[[#{dash.alerts.none}]]</div>
+        <div class="alert-list">
+          <div class="alert" th:each="t,i : ${alertTexts}" th:classappend="${alertTypes[i.index]}"><i class="bi bi-exclamation-circle"></i><span th:text="${t}"></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>[[#{dash.progress}]]</h3><a class="btn sm ghost" th:href="@{/campaigns}">[[#{c.open}]]</a></div>
+        <div class="table-wrap"><table><tbody>
+          <tr th:each="r : ${rows}"><td><a class="name" th:href="@{/questionnaires(campaign=${campaign.id},company=${r.company.id})}" th:text="${r.company.name}">Entity</a><small th:text="#{dash.answered(${r.score.answered},${r.score.total})}"></small></td>
+            <td><div class="sbar" style="min-width:110px"><span th:style="'width:' + ${r.score.total == 0 ? 0 : r.score.answered * 100 / r.score.total} + '%'"></span></div></td>
+            <td><span th:replace="~{fragments/layout :: status(${r.status})}"></span></td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <div class="grid g2 mt">
+      <div class="card">
+        <div class="card-head"><h3>[[#{dash.top}]]</h3><a class="btn sm ghost" th:href="@{/results}">[[#{dash.fullRanking}]]</a></div>
+        <div class="table-wrap"><table><tbody>
+          <tr th:each="r : ${top}"><td><a class="name" th:href="@{/results(campaign=${campaign.id},company=${r.company.id})}" th:text="${r.company.name}">Co</a><small th:text="${@i18n.sector(r.company.sector)}"></small></td>
+            <td><div class="scoreline"><div class="sbar" style="flex:1"><span th:style="'width:' + ${r.score.overall} + '%'"></span></div><b th:text="${r.score.overall}"></b></div></td>
+            <td><span th:replace="~{fragments/layout :: tier(${r.score})}"></span></td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>[[#{dash.attention}]]</h3><a class="btn sm ghost" th:href="@{/plan}">[[#{nav.plan}]]</a></div>
+        <div class="table-wrap"><table><tbody>
+          <tr th:each="r : ${low}"><td><a class="name" th:href="@{/plan(campaign=${campaign.id},company=${r.company.id})}" th:text="${r.company.name}">Co</a><small th:text="${@i18n.sector(r.company.sector)}"></small></td>
+            <td><div class="scoreline"><div class="sbar amber" style="flex:1"><span th:style="'width:' + ${r.score.overall} + '%'"></span></div><b th:text="${r.score.overall}"></b></div></td>
+            <td><span th:replace="~{fragments/layout :: tier(${r.score})}"></span></td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+  </th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+<script th:if="${campaign != null}" th:inline="javascript">
+document.addEventListener('DOMContentLoaded', function () {
+  var CL = /*[[${chartLabels}]]*/ {}, ch = /*[[${charts}]]*/ {}; var P = ISSAS.pal, L = [CL.e, CL.s, CL.g];
+  var ds = [{label: CL.current, data: ch.pillars, backgroundColor: P.em, borderRadius: 8}];
+  if (ch.pillarsPrev && ch.pillarsPrev.length) ds.unshift({label: CL.previous, data: ch.pillarsPrev, backgroundColor: '#D9C9AA', borderRadius: 8});
+  ISSAS.chart('pillars', 'bar', {labels: L, datasets: ds});
+  ISSAS.chart('tiers', 'doughnut', {labels: ch.tierLabels, datasets: [{data: ch.tierCounts, backgroundColor: [P.em, P.navy2, P.amber, P.blue, '#B3412F'], borderWidth: 0}]}, {cutout: '66%', plugins: {legend: {position: 'bottom', labels: {usePointStyle: true, boxWidth: 8}}}});
+  ISSAS.chart('trend', 'line', {labels: ch.trendLabels, datasets: [{label: CL.avgScore, data: ch.trendValues, borderColor: P.navy, backgroundColor: 'rgba(63,127,87,.14)', fill: true, tension: .35, pointRadius: 5}]});
+  ISSAS.chart('entities', 'bar', {labels: ch.entityLabels, datasets: [{data: ch.entityValues, backgroundColor: P.em, borderRadius: 8}]}, {indexAxis: 'y', scales: {x: {beginAtZero: true, max: 100, grid: {color: P.grid}}, y: {grid: {display: false}}}});
+});
+</script>
+</body>
+</html>

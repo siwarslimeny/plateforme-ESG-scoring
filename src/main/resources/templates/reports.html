@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.reports')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('reports')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.analysis}]]</p><h1>[[#{rep.title}]]</h1><p class="sub">[[#{rep.sub}]]</p></div>
+    <div class="actions"><button class="btn" data-open="dlgReport"><i class="bi bi-file-earmark-plus"></i> [[#{res.generate}]]</button></div>
+  </div>
+  <div class="card">
+    <div class="empty" th:if="${#lists.isEmpty(reports)}"><i class="bi bi-file-earmark-bar-graph"></i>[[#{rep.none}]]</div>
+    <div class="table-wrap" th:if="${!#lists.isEmpty(reports)}"><table>
+      <thead><tr><th>[[#{rep.col.report}]]</th><th>[[#{c.type}]]</th><th>[[#{c.cycle}]]</th><th>[[#{rep.col.created}]]</th><th></th></tr></thead>
+      <tbody><tr th:each="r : ${reports}">
+        <td><span class="name" th:text="${@i18n.reportTitle(r)}"></span><small th:text="#{rep.by(${r.createdBy})}"></small></td>
+        <td><span class="badge navy" th:text="${@i18n.reportType(r.type)}"></span></td>
+        <td th:text="${campaignNames[r.campaignId]}"></td><td th:text="${r.date}"></td>
+        <td><div class="row-actions"><a class="btn sm" th:href="@{/reports/view/{id}(id=${r.id})}"><i class="bi bi-eye"></i> [[#{c.view}]]</a><a class="btn sm ghost" th:href="@{/reports/export/{id}(id=${r.id})}"><i class="bi bi-filetype-csv"></i> CSV</a>
+          <form th:action="@{/reports/delete/{id}(id=${r.id})}" method="post" th:data-confirm="#{rep.confirmDelete}"><button class="btn sm danger" th:title="#{c.delete}"><i class="bi bi-trash"></i></button></form></div></td>
+      </tr></tbody></table></div>
+  </div>
+</main>
+<dialog id="dlgReport">
+  <form method="post" th:action="@{/reports/generate}">
+    <div class="dlg-head"><h3>[[#{res.generate}]]</h3><button type="button" class="x" data-close>&times;</button></div>
+    <div class="dlg-body">
+      <div class="field"><label>[[#{c.cycle}]]</label><select name="campaign"><option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${@i18n.campaignName(c)}"></option></select></div>
+      <div class="field"><label>[[#{rep.scope}]]</label><select name="company"><option value="" th:text="#{rep.portfolio}">Portfolio</option><option th:each="c : ${companies}" th:value="${c.id}" th:text="${c.name}"></option></select></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-close>[[#{c.cancel}]]</button><button class="btn" type="submit">[[#{rep.generateBtn}]]</button></div>
+  </form>
+</dialog>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

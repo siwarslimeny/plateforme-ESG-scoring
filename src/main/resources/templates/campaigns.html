@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.campaigns')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('campaigns')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.audit}]]</p><h1>[[#{cyc.title}]]</h1><p class="sub">[[#{cyc.sub}]]</p></div>
+    <div class="actions">
+      <form method="get" th:action="@{/campaigns}"><select name="status" data-autosubmit><option value="">[[#{c.allStatuses}]]</option><option th:each="s : ${#strings.arraySplit('Draft,Active,Closed',',')}" th:value="${s}" th:text="${@i18n.status(s)}" th:selected="${s == fStatus}"></option></select></form>
+      <button class="btn" data-open="dlgCampaign"><i class="bi bi-plus-lg"></i> [[#{cyc.new}]]</button>
+    </div>
+  </div>
+  <div class="empty card" th:if="${#lists.isEmpty(views)}"><i class="bi bi-flag"></i>[[#{cyc.none}]]</div>
+  <div class="grid g2">
+    <div class="card camp" th:each="v : ${views}">
+      <div class="card-head"><h3 th:text="${@i18n.campaignName(v.campaign)}">Cycle</h3><span th:replace="~{fragments/layout :: status(${v.campaign.status})}"></span></div>
+      <p class="sub" th:text="${@i18n.campaignDesc(v.campaign)}"></p>
+      <div class="meta"><span><i class="bi bi-calendar-event"></i> <span th:text="${v.campaign.startDate} + ' → ' + ${v.campaign.endDate}"></span></span><span><i class="bi bi-buildings"></i> <span th:text="#{cyc.entities(${#lists.size(v.companies)})}"></span></span><span th:if="${v.average != null}"><i class="bi bi-award"></i> [[#{c.avg}]] <b th:text="${v.average}"></b></span></div>
+      <div class="scoreline"><div class="sbar" style="flex:1"><span th:style="'width:' + ${v.completion} + '%'"></span></div><b th:text="${v.completion} + '%'"></b></div>
+      <div class="stats" style="grid-template-columns:repeat(2,1fr)"><div><b th:text="${v.inProgress}">0</b><small>[[#{status.In_progress}]]</small></div><div><b th:text="${v.completed}">0</b><small>[[#{status.Completed}]]</small></div></div>
+      <p class="sub" style="font-size:13px" th:text="${#strings.listJoin(#lists.toList(v.companies.![name]), ', ')}"></p>
+      <div class="actions mt">
+        <a class="btn sm ghost" th:href="@{/questionnaires(campaign=${v.campaign.id})}" th:if="${v.campaign.status != 'Draft'}"><i class="bi bi-ui-checks"></i> [[#{nav.self}]]</a>
+        <a class="btn sm ghost" th:href="@{/results(campaign=${v.campaign.id})}" th:if="${v.campaign.status != 'Draft'}"><i class="bi bi-award"></i> [[#{nav.results}]]</a>
+        <button class="btn sm ghost" type="button" data-open="dlgCampaign" th:data-title="#{cyc.edit}" th:data-id="${v.campaign.id}" th:data-name="${@i18n.campaignName(v.campaign)}" th:data-year="${v.campaign.year}" th:data-start-date="${v.campaign.startDate}" th:data-end-date="${v.campaign.endDate}" th:data-description="${@i18n.campaignDesc(v.campaign)}" th:data-checks="${#strings.listJoin(v.campaign.companyIds, ',')}"><i class="bi bi-pencil"></i></button>
+        <form th:if="${v.campaign.status == 'Draft'}" th:action="@{/campaigns/status/{id}(id=${v.campaign.id})}" method="post"><input type="hidden" name="to" value="Active"><button class="btn sm"><i class="bi bi-play-fill"></i> [[#{cyc.activate}]]</button></form>
+        <form th:if="${v.campaign.status == 'Active'}" th:action="@{/campaigns/status/{id}(id=${v.campaign.id})}" method="post" th:data-confirm="#{cyc.confirmClose}"><input type="hidden" name="to" value="Closed"><button class="btn sm navy"><i class="bi bi-lock"></i> [[#{cyc.close}]]</button></form>
+        <form th:if="${v.campaign.status == 'Closed'}" th:action="@{/campaigns/status/{id}(id=${v.campaign.id})}" method="post"><input type="hidden" name="to" value="Active"><button class="btn sm ghost"><i class="bi bi-arrow-counterclockwise"></i> [[#{cyc.reopen}]]</button></form>
+        <form th:if="${v.campaign.status == 'Draft'}" th:action="@{/campaigns/delete/{id}(id=${v.campaign.id})}" method="post" th:data-confirm="#{cyc.confirmDelete}"><button class="btn sm danger" th:title="#{c.delete}"><i class="bi bi-trash"></i></button></form>
+      </div>
+    </div>
+  </div>
+</main>
+<dialog id="dlgCampaign">
+  <form method="post" th:action="@{/campaigns/save}">
+    <div class="dlg-head"><h3 class="dlg-title">[[#{cyc.new}]]</h3><button type="button" class="x" data-close>&times;</button></div>
+    <div class="dlg-body">
+      <input type="hidden" name="id">
+      <div class="row2"><div class="field"><label>[[#{c.name}]]</label><input name="name" required placeholder="Audit 2028"></div><div class="field"><label>[[#{c.year}]]</label><input name="year" type="number" value="2028" min="2024" max="2040" required></div></div>
+      <div class="row2"><div class="field"><label>[[#{c.startDate}]]</label><input name="startDate" type="date" required></div><div class="field"><label>[[#{c.endDate}]]</label><input name="endDate" type="date" required></div></div>
+      <div class="field"><label>[[#{c.description}]]</label><textarea name="description" rows="2"></textarea></div>
+      <div class="field"><label>[[#{cyc.field.entities}]]</label>
+        <div class="checklist"><label class="check" th:each="c : ${companies}"><input type="checkbox" name="companyIds" th:value="${c.id}"><span th:text="${c.name}"></span></label></div></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-close>[[#{c.cancel}]]</button><button class="btn" type="submit">[[#{c.save}]]</button></div>
+  </form>
+</dialog>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.report')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('reports')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.reports}]]</p><h1>[[#{rep.preview}]]</h1></div>
+    <div class="actions"><a class="btn ghost" th:href="@{/reports}"><i class="bi bi-arrow-left"></i> [[#{c.back}]]</a>
+      <a class="btn ghost" th:href="@{/reports/export/{id}(id=${report.id})}"><i class="bi bi-filetype-csv"></i> CSV</a>
+      <button class="btn" type="button" onclick="window.print()"><i class="bi bi-printer"></i> [[#{rep.print}]]</button></div>
+  </div>
+  <article class="report" th:if="${campaign != null}">
+    <div class="rep-top">
+      <div><div class="brand-text" style="color:var(--navy)"><b style="font-size:24px;color:var(--navy)">ISSAS</b><small style="color:var(--mut)" th:text="${organisation}">Org</small></div></div>
+      <div style="text-align:right"><b th:text="${@i18n.reportTitle(report)}">Title</b><br><small th:text="#{rep.meta(${campaignLabel},${report.date},${report.createdBy})}"></small></div>
+    </div>
+    <p class="disc-card" style="margin-top:16px">[[#{notice.short}]]</p>
+
+    <!-- portfolio -->
+    <th:block th:if="${report.companyId == null}">
+      <h2>[[#{rep.summaryTitle}]]</h2>
+      <p th:text="#{rep.summary(${#lists.size(rows)},${campaignLabel},${avg[3]},${avg[0]},${avg[1]},${avg[2]})}">Summary</p>
+      <h2>[[#{res.ranking}]]</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>[[#{c.entity}]]</th><th>[[#{c.sector}]]</th><th>E</th><th>S</th><th>G</th><th>[[#{c.overall}]]</th><th>[[#{c.level}]]</th><th>[[#{c.status}]]</th></tr></thead>
+        <tbody><tr th:each="r,i : ${rows}"><td th:text="${i.count}"></td><td th:text="${r.company.name}"></td><td th:text="${@i18n.sector(r.company.sector)}"></td>
+          <td th:text="${r.score.started} ? ${r.score.e} : '—'"></td><td th:text="${r.score.started} ? ${r.score.s} : '—'"></td><td th:text="${r.score.started} ? ${r.score.g} : '—'"></td>
+          <td><b th:text="${r.score.started} ? ${r.score.overall} : '—'"></b></td><td th:text="${r.score.started} ? ${@i18n.tier(r.score.rating)} : '—'"></td><td th:text="${@i18n.status(r.status)}"></td></tr></tbody></table></div>
+    </th:block>
+
+    <!-- entity -->
+    <th:block th:if="${report.companyId != null and company != null}">
+      <h2 th:text="${company.name}">Entity</h2>
+      <p th:text="#{rep.entityMeta(${@i18n.sector(company.sector)},${company.city},${company.employees},${@i18n.status(status)})}"></p>
+      <h2>[[#{rep.scores}]]</h2>
+      <div class="grid g4">
+        <div class="card kpi"><div><div class="v" th:text="${score.overall}"></div><div class="l">[[#{c.overall}]] · <span th:text="${@i18n.tier(score.rating)}"></span></div></div></div>
+        <div class="card kpi"><div><div class="v" th:text="${score.e}"></div><div class="l">[[#{pillar.E}]]</div></div></div>
+        <div class="card kpi"><div><div class="v" th:text="${score.s}"></div><div class="l">[[#{pillar.S}]]</div></div></div>
+        <div class="card kpi"><div><div class="v" th:text="${score.g}"></div><div class="l">[[#{pillar.G}]]</div></div></div>
+      </div>
+      <p th:if="${prevOverall != null}" style="margin-top:12px">[[#{rep.prevScore}]] <b th:text="${prevOverall}"></b>.</p>
+      <div th:if="${a != null and a.available}">
+        <h2>[[#{rep.analysis}]]</h2><p th:text="${a.headline}"></p>
+        <ul><li th:each="i : ${a.insights}"><b th:text="${i.title}"></b> — <span th:text="${i.text}"></span></li></ul>
+        <h2>[[#{plan.actions}]]</h2>
+        <ol><li th:each="r : ${a.recs}"><b th:text="${r.code}"></b> <span th:text="${r.title}"></span> <small>(<span th:text="${@i18n.level(r.priority)}"></span> [[#{rep.priorityWord}]], <span th:text="${@i18n.timeline(r.timeline)}"></span>, <span th:text="${@i18n.status(r.status)}"></span>)</small></li></ol>
+      </div>
+      <h2>[[#{rep.detail}]]</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{c.level}]]</th></tr></thead>
+        <tbody><tr th:each="d : ${details}"><td th:text="${d.question.code}"></td>
+          <td><span th:text="${@i18n.qText(d.question)}"></span><small th:if="${notes[d.question.id] != null}" th:text="${notes[d.question.id]}"></small></td>
+          <td th:text="${d.question.ref}"></td><td th:text="${d.level != null} ? ${d.level} + ' / 4' : '—'"></td></tr></tbody></table></div>
+    </th:block>
+    <p class="sub" style="margin-top:30px;font-size:12px">[[#{rep.method}]]</p>
+  </article>
+</main>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

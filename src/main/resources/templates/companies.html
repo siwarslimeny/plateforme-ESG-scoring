@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.companies')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('companies')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.entities}]]</p><h1>[[#{ent.title}]]</h1><p class="sub">[[#{ent.sub}]]</p></div>
+    <div class="actions"><button class="btn" data-open="dlgCompany" th:data-title="#{ent.new}"><i class="bi bi-plus-lg"></i> [[#{ent.add}]]</button></div>
+  </div>
+  <div class="card">
+    <form class="filters" method="get" th:action="@{/companies}">
+      <input type="search" name="q" th:value="${q}" th:placeholder="#{c.searchNameCity}">
+      <select name="sector" data-autosubmit><option value="">[[#{c.allSectors}]]</option><option th:each="s : ${sectors}" th:value="${s}" th:text="${@i18n.sector(s)}" th:selected="${s == fSector}"></option></select>
+      <select name="status" data-autosubmit><option value="">[[#{c.allStatuses}]]</option><option th:each="s : ${#strings.arraySplit('Active,Inactive',',')}" th:value="${s}" th:text="${@i18n.status(s)}" th:selected="${s == fStatus}"></option></select>
+      <button class="btn ghost sm" type="submit"><i class="bi bi-search"></i> [[#{c.filter}]]</button>
+      <a class="btn ghost sm" th:href="@{/companies}">[[#{c.reset}]]</a>
+      <span class="sub" style="margin:0 0 0 auto" th:text="#{ent.count(${#lists.size(companies)},${total})}"></span>
+    </form>
+    <div class="empty" th:if="${#lists.isEmpty(companies)}"><i class="bi bi-building"></i>[[#{ent.none}]]</div>
+    <div class="table-wrap" th:if="${!#lists.isEmpty(companies)}">
+      <table>
+        <thead><tr><th>[[#{ent.col.name}]]</th><th>[[#{c.sector}]]</th><th>[[#{c.city}]]</th><th>[[#{c.staff}]]</th><th>[[#{ent.col.contact}]]</th><th>[[#{c.status}]]</th><th>[[#{ent.col.score}]]</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="c : ${companies}">
+            <td><span class="name" th:text="${c.name}">Name</span><small th:text="${c.email}"></small></td>
+            <td th:text="${@i18n.sector(c.sector)}"></td><td th:text="${c.city}"></td><td th:text="${c.employees}"></td><td th:text="${c.contact}"></td>
+            <td><span th:replace="~{fragments/layout :: status(${c.status})}"></span></td>
+            <td>
+              <div class="scoreline" th:if="${scores[c.id] != null}"><div class="sbar" style="width:90px"><span th:style="'width:' + ${scores[c.id].overall} + '%'"></span></div><b th:text="${scores[c.id].overall}"></b><span th:replace="~{fragments/layout :: tier(${scores[c.id]})}"></span></div>
+              <span class="sub" th:if="${scores[c.id] == null}">[[#{ent.notAssessed}]]</span>
+            </td>
+            <td>
+              <div class="row-actions">
+                <a class="btn sm ghost" th:href="@{/results(company=${c.id})}" th:title="#{nav.results}"><i class="bi bi-award"></i></a>
+                <button class="btn sm ghost" type="button" th:title="#{c.edit}" data-open="dlgCompany" th:data-title="#{ent.edit}" th:data-id="${c.id}" th:data-name="${c.name}" th:data-sector="${c.sector}" th:data-city="${c.city}" th:data-employees="${c.employees}" th:data-contact="${c.contact}" th:data-email="${c.email}" th:data-status="${c.status}"><i class="bi bi-pencil"></i></button>
+                <form th:action="@{/companies/delete/{id}(id=${c.id})}" method="post" th:data-confirm="#{ent.confirmDelete}"><button class="btn sm danger" th:title="#{c.delete}"><i class="bi bi-trash"></i></button></form>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<dialog id="dlgCompany">
+  <form method="post" th:action="@{/companies/save}">
+    <div class="dlg-head"><h3 class="dlg-title">[[#{ent.new}]]</h3><button type="button" class="x" data-close>&times;</button></div>
+    <div class="dlg-body">
+      <input type="hidden" name="id">
+      <div class="field"><label>[[#{ent.field.name}]]</label><input name="name" required maxlength="120"></div>
+      <div class="row2">
+        <div class="field"><label>[[#{c.sector}]]</label><input name="sector" list="sectorList" required><datalist id="sectorList"><option th:each="s : ${sectors}" th:value="${s}"></option></datalist></div>
+        <div class="field"><label>[[#{c.city}]]</label><input name="city" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>[[#{ent.field.employees}]]</label><input name="employees" type="number" min="0" value="0" required></div>
+        <div class="field"><label>[[#{c.status}]]</label><select name="status"><option value="Active" th:text="#{status.Active}">Active</option><option value="Inactive" th:text="#{status.Inactive}">Inactive</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>[[#{ent.field.contact}]]</label><input name="contact" required></div>
+        <div class="field"><label>[[#{ent.field.email}]]</label><input name="email" type="email" required></div>
+      </div>
+      <p class="hint">[[#{ent.sectorHint}]]</p>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn ghost" data-close>[[#{c.cancel}]]</button><button class="btn" type="submit">[[#{c.save}]]</button></div>
+  </form>
+</dialog>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+</body>
+</html>

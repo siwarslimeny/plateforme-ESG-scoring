@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.signin')}"></head>
+<body>
+<!--
+  IMAGE DE FOND : fichier  src/main/resources/static/img/slots/login.jpg  (paysage 1920x1080).
+  Remplacez ce fichier en gardant le meme nom. Le CSS qui l'utilise est la classe .lg dans static/css/app.css.
+  LOGO : fichier  src/main/resources/static/img/logo.png  (voir la balise <img> plus bas).
+-->
+<div class="lg">
+  <header class="lg-top">
+    <a class="brand" th:href="@{/home}">
+      <span class="brand-mark"><img th:src="@{/img/logo.png}" alt="ISSAS"></span>
+      <span class="brand-text"><b>ISSAS</b><small>[[#{brand.tagline}]]</small></span>
+    </a>
+    <nav class="lg-lang">
+      <a href="#" data-lang="en" th:classappend="${#locale.language == 'en'} ? 'on'">EN</a>
+      <a href="#" data-lang="fr" th:classappend="${#locale.language == 'fr'} ? 'on'">FR</a>
+      <a href="#" data-lang="ar" th:classappend="${#locale.language == 'ar'} ? 'on'">AR</a>
+    </nav>
+  </header>
+
+  <main class="lg-stage">
+    <div class="lg-card">
+      <aside class="lg-side">
+        <span class="lg-badge"><i class="bi bi-shield-check"></i> [[#{login.noCert}]]</span>
+        <h1>[[#{login.h1a}]] <em>[[#{login.h1b}]]</em> [[#{login.h1c}]]</h1>
+        <p>[[#{login.lead}]]</p>
+        <div class="lg-iso"><span><i class="bi bi-globe-europe-africa"></i> ISO 14001</span><span><i class="bi bi-people"></i> ISO 26000</span></div>
+        <div class="lg-stats">
+          <div><b>24</b><small>[[#{login.criteria}]]</small></div>
+          <div><b>3</b><small>[[#{login.pillars}]]</small></div>
+          <div><b>1</b><small>[[#{login.actor}]]</small></div>
+        </div>
+      </aside>
+
+      <section class="lg-form">
+        <div class="lg-icon"><i class="bi bi-person-lock"></i></div>
+        <h2>[[#{login.welcome}]]</h2>
+        <p class="sub">[[#{login.sub}]]</p>
+        <div class="flash" style="position:static;margin-bottom:16px;animation:none" th:if="${flash != null}" th:classappend="${flashType}"><span th:text="${flash}"></span></div>
+        <form th:action="@{/login}" method="post">
+          <div class="field"><label for="email">[[#{set.email}]]</label>
+            <div class="lg-input"><i class="bi bi-envelope"></i><input id="email" name="email" type="email" required autofocus placeholder="vous@organisation.tn"></div></div>
+          <div class="field"><label for="password">[[#{login.password}]]</label>
+            <div class="lg-input"><i class="bi bi-lock"></i><input id="password" name="password" type="password" required placeholder="••••••••"></div></div>
+          <button class="btn navy block" type="submit">[[#{pub.signin}]] <i class="bi bi-arrow-right"></i></button>
+        </form>
+        <div class="demo">
+          <p>[[#{login.demo}]]</p>
+          <button type="button" data-cred="audit@issas.tn"><span>[[#{role.auditor}]]</span><small>audit@issas.tn</small></button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="lg-foot">
+    <a th:href="@{/home}"><i class="bi bi-compass"></i> <span th:text="#{nav.public}">Public page</span> — ISO 14001 · ISO 26000</a>
+    <span>[[#{footer.text}]]</span>
+  </footer>
+</div>
+</body>
+</html>

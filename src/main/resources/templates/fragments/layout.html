@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="#{${title}} + ' · ISSAS'">ISSAS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<th:block th:fragment="nav(active)">
+  <header class="topbar" th:if="${user != null}">
+    <div class="topbar-inner">
+      <a class="brand" th:href="@{/dashboard}">
+        <span class="brand-mark"><img th:src="@{/img/logo.png}" alt="ISSAS"></span>
+        <span class="brand-text"><b>ISSAS</b><small>[[#{brand.tagline}]]</small></span>
+      </a>
+      <nav class="mainnav" id="mainnav">
+        <a class="nav-link" th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'"><i class="bi bi-speedometer2"></i> [[#{nav.dashboard}]]</a>
+        <a class="nav-link" th:href="@{/companies}" th:classappend="${active == 'companies'} ? 'active'"><i class="bi bi-buildings"></i> [[#{nav.entities}]]</a>
+
+        <div class="dd" th:classappend="${active == 'campaigns' or active == 'questionnaires' or active == 'evidence'} ? 'active'">
+          <button type="button" class="nav-link dd-btn"><i class="bi bi-clipboard2-check"></i> [[#{nav.audit}]] <i class="bi bi-chevron-down caret"></i></button>
+          <div class="dd-menu">
+            <a th:href="@{/campaigns}"><span class="ico"><i class="bi bi-flag"></i></span><span><b>[[#{nav.cycles}]]</b><small>[[#{nav.cycles.d}]]</small></span></a>
+            <a th:href="@{/questionnaires}"><span class="ico"><i class="bi bi-ui-checks"></i></span><span><b>[[#{nav.self}]]</b><small>[[#{nav.self.d}]]</small></span></a>
+            <a th:href="@{/evidence}"><span class="ico"><i class="bi bi-folder2-open"></i></span><span><b>[[#{nav.evidence}]]</b><small>[[#{nav.evidence.d}]]</small></span></a>
+          </div>
+        </div>
+
+        <div class="dd" th:classappend="${active == 'results' or active == 'plan' or active == 'reports'} ? 'active'">
+          <button type="button" class="nav-link dd-btn"><i class="bi bi-graph-up-arrow"></i> [[#{nav.analysis}]] <i class="bi bi-chevron-down caret"></i></button>
+          <div class="dd-menu">
+            <a th:href="@{/results}"><span class="ico"><i class="bi bi-award"></i></span><span><b>[[#{nav.results}]]</b><small>[[#{nav.results.d}]]</small></span></a>
+            <a th:href="@{/plan}"><span class="ico"><i class="bi bi-list-check"></i></span><span><b>[[#{nav.plan}]]</b><small>[[#{nav.plan.d}]]</small></span></a>
+            <a th:href="@{/reports}"><span class="ico"><i class="bi bi-file-earmark-bar-graph"></i></span><span><b>[[#{nav.reports}]]</b><small>[[#{nav.reports.d}]]</small></span></a>
+          </div>
+        </div>
+      </nav>
+      <div class="top-right">
+        <div class="dd">
+          <button type="button" class="bell dd-btn" th:title="#{nav.language}"><i class="bi bi-translate"></i></button>
+          <div class="dd-menu right" style="min-width:200px">
+            <a href="#" data-lang="en"><span class="ico">EN</span><span><b>English</b></span><i class="bi bi-check2" th:if="${#locale.language == 'en'}"></i></a>
+            <a href="#" data-lang="fr"><span class="ico">FR</span><span><b>Français</b></span><i class="bi bi-check2" th:if="${#locale.language == 'fr'}"></i></a>
+            <a href="#" data-lang="ar"><span class="ico">AR</span><span><b>العربية</b></span><i class="bi bi-check2" th:if="${#locale.language == 'ar'}"></i></a>
+          </div>
+        </div>
+        <div class="dd">
+          <button type="button" class="me dd-btn">
+            <span class="avatar" th:text="${user.initials}">AT</span>
+            <span class="me-t"><b th:text="${user.name}">Name</b><small th:text="#{role.auditor}">Auditor</small></span>
+            <i class="bi bi-chevron-down caret" style="color:#C9D8C3"></i>
+          </button>
+          <div class="dd-menu right" style="min-width:230px">
+            <a th:href="@{/settings}"><span class="ico"><i class="bi bi-person-gear"></i></span><span><b>[[#{nav.settings}]]</b></span></a>
+            <a th:href="@{/home}"><span class="ico"><i class="bi bi-globe2"></i></span><span><b>[[#{nav.public}]]</b></span></a>
+            <hr>
+            <a th:href="@{/logout}"><span class="ico" style="background:#F7DDD5;color:#B3412F"><i class="bi bi-box-arrow-right"></i></span><span><b>[[#{nav.signout}]]</b></span></a>
+          </div>
+        </div>
+      </div>
+      <button class="nav-toggle" type="button" data-nav-toggle th:aria-label="#{nav.menu}"><i class="bi bi-list"></i></button>
+    </div>
+  </header>
+  <div class="flash" th:if="${flash != null}" th:classappend="${flashType}"><i class="bi bi-info-circle"></i><span th:text="${flash}">Message</span></div>
+</th:block>
+
+<header class="topbar pub" th:fragment="pubnav">
+  <div class="topbar-inner">
+    <a class="brand" th:href="@{/home}">
+      <span class="brand-mark"><img th:src="@{/img/logo.png}" alt="ISSAS"></span>
+      <span class="brand-text"><b>ISSAS</b><small>[[#{brand.tagline}]]</small></span>
+    </a>
+    <nav class="mainnav" id="mainnav">
+      <a class="nav-link" href="#about" th:text="#{pub.nav.about}">About</a>
+      <a class="nav-link" href="#iso14001" th:text="#{pub.nav.iso14001}">ISO 14001</a>
+      <a class="nav-link" href="#iso26000" th:text="#{pub.nav.iso26000}">ISO 26000</a>
+      <a class="nav-link" href="#compare" th:text="#{pub.nav.compare}">Compare</a>
+      <a class="nav-link" href="#tunisia" th:text="#{pub.nav.tunisia}">Tunisia</a>
+      <a class="nav-link" href="#method" th:text="#{pub.nav.method}">Method</a>
+      <a class="nav-link" href="#faq" th:text="#{pub.nav.faq}">FAQ</a>
+    </nav>
+    <div class="top-right">
+      <div class="dd">
+        <button type="button" class="bell dd-btn" th:title="#{nav.language}"><i class="bi bi-translate"></i></button>
+        <div class="dd-menu right" style="min-width:200px">
+          <a href="#" data-lang="en"><span class="ico">EN</span><span><b>English</b></span><i class="bi bi-check2" th:if="${#locale.language == 'en'}"></i></a>
+          <a href="#" data-lang="fr"><span class="ico">FR</span><span><b>Français</b></span><i class="bi bi-check2" th:if="${#locale.language == 'fr'}"></i></a>
+          <a href="#" data-lang="ar"><span class="ico">AR</span><span><b>العربية</b></span><i class="bi bi-check2" th:if="${#locale.language == 'ar'}"></i></a>
+        </div>
+      </div>
+      <a class="btn" th:if="${!loggedIn}" th:href="@{/login}"><i class="bi bi-box-arrow-in-right"></i> <span th:text="#{pub.signin}">Sign in</span></a>
+      <a class="btn" th:if="${loggedIn}" th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> <span th:text="#{nav.dashboard}">Dashboard</span></a>
+    </div>
+    <button class="nav-toggle" type="button" data-nav-toggle th:aria-label="#{nav.menu}"><i class="bi bi-list"></i></button>
+  </div>
+</header>
+
+<th:block th:fragment="footer">
+  <div class="footer">[[#{footer.text}]]</div>
+</th:block>
+
+<span th:fragment="tier(s)" class="badge" th:classappend="'tier-' + ${s.tier}" th:text="${@i18n.tier(s.rating)}">Tier</span>
+
+<span th:fragment="status(st)" class="badge"
+      th:classappend="${st == 'Completed' or st == 'Done' or st == 'Active'} ? 'ok' : (${st == 'In progress' or st == 'Doing'} ? 'info' : (${st == 'Closed'} ? 'navy' : ''))"
+      th:text="${@i18n.status(st)}">Status</span>
+
+</body>
+</html>

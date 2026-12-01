@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale.language}" th:dir="${#locale.language == 'ar'} ? 'rtl' : 'ltr'" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('title.results')}"></head>
+<body>
+<th:block th:replace="~{fragments/layout :: nav('results')}"></th:block>
+<main class="page">
+  <div class="page-head">
+    <div><p class="eyebrow">[[#{nav.analysis}]]</p><h1>[[#{res.title}]]</h1><p class="sub">[[#{res.sub}]]</p></div>
+    <form class="actions" method="get" th:action="@{/results}">
+      <select name="campaign" data-autosubmit><option th:each="c : ${campaigns}" th:value="${c.id}" th:text="${@i18n.campaignName(c)}" th:selected="${campaign != null and c.id == campaign.id}"></option></select>
+      <a class="btn ghost" th:if="${company != null}" th:href="@{/results(campaign=${campaign.id})}"><i class="bi bi-list-ol"></i> [[#{res.back}]]</a>
+    </form>
+    <form method="post" th:action="@{/reports/generate}" th:if="${campaign != null}">
+      <input type="hidden" name="campaign" th:value="${campaign.id}">
+      <input type="hidden" name="company" th:if="${company != null}" th:value="${company.id}">
+      <button class="btn"><i class="bi bi-file-earmark-bar-graph"></i> [[#{res.generate}]]</button>
+    </form>
+  </div>
+  <div class="card empty" th:if="${campaign == null}"><i class="bi bi-award"></i>[[#{c.noCycle}]]</div>
+
+  <!-- ============ DETAIL ============ -->
+  <th:block th:if="${campaign != null and company != null}">
+    <div class="grid g4">
+      <div class="card kpi"><div class="chip navy"><i class="bi bi-trophy"></i></div><div><div class="v" th:text="${score.overall}">0</div><div class="l">[[#{c.overall}]] · <span th:text="${@i18n.tier(score.rating)}"></span></div></div></div>
+      <div class="card kpi"><div class="chip"><i class="bi bi-tree"></i></div><div><div class="v" th:text="${score.e}">0</div><div class="l">[[#{pillar.E}]]</div></div></div>
+      <div class="card kpi"><div class="chip navy"><i class="bi bi-people"></i></div><div><div class="v" th:text="${score.s}">0</div><div class="l">[[#{pillar.S}]]</div></div></div>
+      <div class="card kpi"><div class="chip amber"><i class="bi bi-bank"></i></div><div><div class="v" th:text="${score.g}">0</div><div class="l">[[#{pillar.G}]]</div></div></div>
+    </div>
+    <div class="card mt" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+      <div><h3 th:text="${company.name}">Entity</h3><p class="sub" th:text="${@i18n.sector(company.sector) + ' · ' + company.city}"></p></div>
+      <div class="actions"><span th:replace="~{fragments/layout :: status(${status})}"></span>
+        <a class="btn sm ghost" th:href="@{/plan(campaign=${campaign.id},company=${company.id})}"><i class="bi bi-list-check"></i> [[#{nav.plan}]]</a>
+        <a class="btn sm ghost" th:href="@{/questionnaires(campaign=${campaign.id},company=${company.id})}"><i class="bi bi-ui-checks"></i> [[#{nav.self}]]</a></div>
+    </div>
+    <div class="grid g2 mt">
+      <div class="card"><div class="card-head"><h3>[[#{res.vsAvg}]]</h3></div><div class="chart"><canvas id="radar"></canvas></div></div>
+      <div class="card"><div class="card-head"><h3>[[#{res.history}]]</h3></div><div class="chart"><canvas id="history"></canvas></div></div>
+    </div>
+    <div class="card mt">
+      <div class="card-head"><h3>[[#{res.breakdown}]]</h3><input type="search" data-live="#tbl" th:placeholder="#{res.filterCriteria}" style="width:220px"></div>
+      <div class="table-wrap"><table id="tbl">
+        <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{c.weight}]]</th><th>[[#{res.maturity}]]</th></tr></thead>
+        <tbody><tr th:each="d : ${details}">
+          <td><span class="pill" th:classappend="${d.question.pillar}" th:text="${d.question.code}" style="width:auto;padding:0 8px"></span></td>
+          <td><span th:text="${@i18n.qText(d.question)}"></span><small th:if="${notes[d.question.id] != null}"><i class="bi bi-chat-left-text"></i> <span th:text="${notes[d.question.id]}"></span></small></td>
+          <td th:text="${d.question.ref}"></td><td th:text="${d.question.weight}"></td>
+          <td><div class="scoreline" th:if="${d.level != null}"><span class="lvl"><i th:each="n : ${#numbers.sequence(1,4)}" th:classappend="${n le d.level} ? 'f'"></i></span><b th:text="${d.level}"></b></div><span class="sub" th:if="${d.level == null}">[[#{res.notAnswered}]]</span></td>
+        </tr></tbody></table></div>
+    </div>
+  </th:block>
+
+  <!-- ============ RANKING ============ -->
+  <th:block th:if="${campaign != null and company == null}">
+    <div class="grid g21">
+      <div class="card"><div class="card-head"><h3>[[#{res.compare}]]</h3><small th:text="${campaignLabel}"></small></div><div class="chart" style="height:340px"><canvas id="stack"></canvas></div></div>
+      <div class="card"><div class="card-head"><h3>[[#{res.averages}]]</h3></div>
+        <p class="sub">[[#{c.overall}]]</p><div class="serif" style="font-size:44px;color:var(--navy)" th:text="${avg[3]}">0</div>
+        <div class="mt"><p class="sub">[[#{pillar.E}]]</p><div class="scoreline"><div class="sbar" style="flex:1"><span th:style="'width:' + ${avg[0]} + '%'"></span></div><b th:text="${avg[0]}"></b></div></div>
+        <div class="mt"><p class="sub">[[#{pillar.S}]]</p><div class="scoreline"><div class="sbar navy" style="flex:1"><span th:style="'width:' + ${avg[1]} + '%'"></span></div><b th:text="${avg[1]}"></b></div></div>
+        <div class="mt"><p class="sub">[[#{pillar.G}]]</p><div class="scoreline"><div class="sbar amber" style="flex:1"><span th:style="'width:' + ${avg[2]} + '%'"></span></div><b th:text="${avg[2]}"></b></div></div>
+      </div>
+    </div>
+    <div class="card mt">
+      <div class="card-head"><h3>[[#{res.ranking}]]</h3><input type="search" data-live="#rank" th:placeholder="#{res.filterEntities}" style="width:220px"></div>
+      <div class="table-wrap"><table id="rank">
+        <thead><tr><th>#</th><th>[[#{c.entity}]]</th><th>E</th><th>S</th><th>G</th><th>[[#{c.overall}]]</th><th>[[#{c.level}]]</th><th>Δ</th><th>[[#{c.status}]]</th><th></th></tr></thead>
+        <tbody><tr th:each="r,i : ${rows}">
+          <td th:text="${i.count}"></td>
+          <td><span class="name" th:text="${r.company.name}"></span><small th:text="${@i18n.sector(r.company.sector)}"></small></td>
+          <td th:text="${r.score.started} ? ${r.score.e} : '—'"></td><td th:text="${r.score.started} ? ${r.score.s} : '—'"></td><td th:text="${r.score.started} ? ${r.score.g} : '—'"></td>
+          <td><div class="scoreline" th:if="${r.score.started}"><div class="sbar" style="width:80px"><span th:style="'width:' + ${r.score.overall} + '%'"></span></div><b th:text="${r.score.overall}"></b></div><span class="sub" th:unless="${r.score.started}">—</span></td>
+          <td><th:block th:if="${r.score.started}"><span th:replace="~{fragments/layout :: tier(${r.score})}"></span></th:block></td>
+          <td><span class="delta" th:if="${r.delta != null}" th:classappend="${r.delta >= 0} ? 'up' : 'down'" th:text="${(r.delta >= 0 ? '▲ ' : '▼ ') + (r.delta >= 0 ? r.delta : -r.delta)}"></span></td>
+          <td><span th:replace="~{fragments/layout :: status(${r.status})}"></span></td>
+          <td><a class="btn sm ghost" th:href="@{/results(campaign=${campaign.id},company=${r.company.id})}">[[#{c.details}]]</a></td>
+        </tr></tbody></table></div>
+    </div>
+  </th:block>
+  <p class="disc-card mt" th:if="${campaign != null}"><i class="bi bi-info-circle"></i> [[#{notice.short}]]</p>
+</main>
+<th:block th:replace="~{fragments/layout :: footer}"></th:block>
+<script th:if="${campaign != null}" th:inline="javascript">
+document.addEventListener('DOMContentLoaded', function () {
+  var CL = /*[[${chartLabels}]]*/ {}, ch = /*[[${charts}]]*/ {}, P = ISSAS.pal, hasCompany = /*[[${company != null}]]*/ false;
+  if (hasCompany) {
+    ISSAS.chart('radar', 'radar', {labels: [CL.e, CL.s, CL.g], datasets: [
+      {label: CL.entity, data: ch.entity, borderColor: P.em2, backgroundColor: 'rgba(63,127,87,.25)', pointBackgroundColor: P.em2},
+      {label: CL.average, data: ch.average, borderColor: P.violet, backgroundColor: 'rgba(122,75,53,.08)', borderDash: [5, 4], pointBackgroundColor: P.violet}]},
+      {scales: {r: {min: 0, max: 100, grid: {color: P.grid}, ticks: {backdropColor: 'transparent'}}}});
+    ISSAS.chart('history', 'line', {labels: ch.history.labels, datasets: [{label: CL.overall, data: ch.history.values, borderColor: P.em2, backgroundColor: 'rgba(63,127,87,.15)', fill: true, tension: .35, pointRadius: 5}]});
+  } else {
+    ISSAS.chart('stack', 'bar', {labels: ch.names, datasets: [
+      {label: CL.e, data: ch.e, backgroundColor: P.em, borderRadius: 4},
+      {label: CL.s, data: ch.s, backgroundColor: P.amber, borderRadius: 4},
+      {label: CL.g, data: ch.g, backgroundColor: P.violet, borderRadius: 4}]});
+  }
+});
+</script>
+</body>
+</html>
