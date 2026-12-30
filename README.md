@@ -1,43 +1,49 @@
-# ISSAS — Audit interne ESG (auto-évaluation)
+# ISSAS — plateforme d'audit interne ESG fondée sur des données
 
-Outil d'**audit interne et d'auto-évaluation ESG** fondé sur **ISO 14001** (environnement) et **ISO 26000** (responsabilité sociétale).
-**Un seul acteur** : l'auditeur interne. Aucune certification, aucune validation externe, aucun rôle multiple.
-
-Spring Boot 3.3 · Thymeleaf · Chart.js · données en mémoire (réinitialisées à chaque redémarrage) · FR / EN / AR (RTL).
+ISSAS (Intelligent System for Sustainability Assessment and Scoring) calcule automatiquement les scores ESG
+d'une organisation à partir de **données mesurées** (consommations, effectifs, accidents, audits, conformité…).
+**Aucune IA** : uniquement des formules et des seuils de référence fixes, modifiables et documentés.
 
 ## Lancer
-Prérequis : JDK 17+, Maven 3.9+.
 
     mvn spring-boot:run
 
 Puis ouvrir http://localhost:9080 (le port se change dans `application.properties`).
+Compte de démonstration : `audit@issas.tn` / `Issas@2026`. Les données sont en mémoire (remises à zéro au redémarrage).
+Au premier démarrage, **aucune donnée de mesure n'existe** : seules les entités et les cycles servent de structure.
 
-Compte de démonstration : **audit@issas.tn** / **Issas@2026**
+## Comment ça marche
 
-## Fonctionnement
-1. **Cycles d'audit** : créer / activer / clôturer un cycle annuel et choisir les entités auditées.
-2. **Auto-évaluation** : noter 24 critères (niveaux 0 à 4, poids 1 à 3), ajouter des notes, marquer comme terminée.
-3. **Preuves** : joindre des documents (pdf, doc(x), xls(x), csv, txt, png, jpg ; 10 Mo) aux critères.
-4. **Résultats** : score par pilier E / S / G et score global pondéré (40/30/30 modifiable), niveaux de maturité internes.
-5. **Analyse et plan d'actions** : écarts classés, recommandations, projection, suivi (responsable, échéance, statut).
-6. **Rapports** : synthèse ou rapport par entité, imprimable en PDF.
+1. **Collecte de données** (page `/questionnaires`) : on saisit des chiffres (kWh, litres, heures, nombre d'accidents…) et des faits (oui/non).
+2. **Moteur de calcul** (`com.issas.engine`, sans dépendance Spring) :
+   - données brutes → métriques dérivées (énergie totale, émissions Scope 1/2, TF/TG, parts, écarts, tendances vs cycle précédent) ;
+   - chaque **composante** reçoit un score 0–100 : valeur à maximiser = 0 au seuil « pire », 100 à la cible (linéaire) ; valeur à minimiser = l'inverse ; fait oui/non = 100 ou 0 ;
+   - **indicateur** = moyenne pondérée de ses composantes (évalué si ≥ 50 % du poids a des données) ;
+   - **pilier** = moyenne des indicateurs pondérée par leur poids (1 à 3, inchangés) ;
+   - **score global** = moyenne pondérée E/S/G (40/30/30 par défaut, réglable).
+3. **Données manquantes** : jamais comptées comme zéro ni estimées. Elles baissent la *couverture des données* ; sous 60 %, aucun niveau de maturité n'est attribué (« Données insuffisantes »).
+4. **Contrôles de cohérence** : une valeur impossible (ex. électricité renouvelable > électricité totale) est signalée et exclue du calcul.
+5. **Résultats, plan d'actions, rapports** : recommandations générées par règles à partir du composant le plus faible de chaque indicateur sous 70/100, avec valeur mesurée et cible.
 
-Niveaux de maturité (indicateurs internes, pas une certification) : Leader ≥ 80, Avancé ≥ 65, En progression ≥ 50, En développement ≥ 35, Initial < 35.
+Les 24 indicateurs (E1–E8, S1–S8, G1–G8) gardent leurs codes, poids et références ISO. Leurs données, formules et seuils sont
+définis dans `engine/Catalog.java` et visibles dans l'onglet « Méthode de calcul » de la collecte.
 
-## Page publique (`/home`)
-Contient l'information complète sur **ISO 14001** (cycle PDCA, clauses 4 à 10, avantages, correspondance avec les critères ISSAS)
-et **ISO 26000** (7 principes, 7 questions centrales, correspondance), une comparaison des deux normes, le contexte tunisien, la méthode, une FAQ et les sources.
+## Paramètres modifiables (page Paramètres)
 
-### Ajouter vos images
-Toutes les images sont dans `src/main/resources/static/img/slots/`. Remplacez un fichier par le vôtre **en gardant le même nom**.
-Voir **IMAGES.md** pour la liste et les tailles conseillées.
+- poids E/S/G ;
+- **facteurs d'émission et de conversion** (gazole, essence, GPL, gaz naturel, électricité du réseau). Les valeurs par défaut sont des ordres de grandeur
+  (IPCC pour les combustibles ; ~0,468 kgCO₂/kWh pour le réseau tunisien, moyenne IEA citée dans la littérature) : **à remplacer par les facteurs de votre inventaire** ;
+- **seuils « pire » / cible** de chaque composante chiffrée. Ce sont des repères ISSAS à valider pour votre secteur, pas des limites réglementaires.
+
+## Limites à connaître
+
+- Les intensités (énergie, eau, carbone) sont rapportées au chiffre d'affaires (kDT) : l'inflation peut les améliorer artificiellement. Une unité d'activité physique (tonnes produites…) serait plus fiable.
+- Stockage en mémoire uniquement (comme le projet d'origine).
+- Tests du moteur : `mvn test` (`EngineTest`).
 
 ## Structure
-    src/main/java/com/issas        model, service (scoring, analyse, i18n), web (contrôleurs), config
-    src/main/resources/templates   pages Thymeleaf (fragments/layout.html = navbar, pied de page)
-    src/main/resources/static      css/app.css (palette verte/brune/crème), js/app.js, img/slots
-    src/main/resources/messages*   textes EN / FR / AR
 
-## Limites connues
-- Données en mémoire ; mots de passe en clair (démo) — à remplacer (base de données, hachage) pour un usage réel.
-- Les déclarations sur ANPE, ANME et INPDP (page publique) n'ont pas été vérifiées auprès des sources officielles.
+    engine/   Catalog (24 indicateurs, données, seuils), Engine (calcul), Factors, résultats
+    model/    Score, Campaign, Company, Evidence, …
+    service/  ScoringService (appelle le moteur), AnalysisService (règles), DataStore, I18n
+    web/      contrôleurs Thymeleaf (collecte, résultats, plan, rapports, paramètres…)
