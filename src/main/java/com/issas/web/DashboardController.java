@@ -65,8 +65,7 @@ public class DashboardController {
         }
         for (ScoreRow r : rows) {
             if (!r.score.isStarted()) continue;
-            Map<Long, Integer> ans = db.answers.get(db.key(c.id, r.company.id));
-            long low2 = db.questions.stream().filter(q -> ans != null && ans.get(q.id) != null && ans.get(q.id) <= 1).count();
+            long low2 = scoring.evaluate(c.id, r.company.id).indicators.stream().filter(i -> i.isEvaluated() && i.score < 35).count();
             if (low2 > 0) alerts.add(new Alert("warning", "lowCriteria", r.company.name, low2));
         }
         List<String> alertTypes = new ArrayList<>(), alertTexts = new ArrayList<>();
@@ -76,7 +75,7 @@ public class DashboardController {
 
         charts.put("pillars", List.of(avg[0], avg[1], avg[2]));
         charts.put("pillarsPrev", prev == null ? List.of() : List.of(pavg[0], pavg[1], pavg[2]));
-        String[] tiers = {"Leader", "Advanced", "Progressing", "Developing", "Initial"};
+        String[] tiers = {"Leader", "Advanced", "Progressing", "Developing", "Initial", "Insufficient"};
         List<Long> counts = new ArrayList<>();
         for (String t : tiers) counts.add(started.stream().filter(r -> t.equals(r.score.rating)).count());
         charts.put("tierLabels", Arrays.stream(tiers).map(i18n::tier).toArray(String[]::new));

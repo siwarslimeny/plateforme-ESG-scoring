@@ -1,39 +1,49 @@
 package com.issas.service;
 
+import com.issas.engine.*;
 import com.issas.model.*;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+/** Runs the calculation engine on the collected data and builds the scores shown in the pages. */
 @Service
 public class ScoringService {
+    /** Below this data coverage the score is shown as provisional ("Insufficient data") instead of a maturity level. */
+    public static final double MIN_COVERAGE = 60;
     private final DataStore db;
 
     public ScoringService(DataStore db) { this.db = db; }
 
-    public Score score(Long campaignId, Long companyId) {
-        return score(db.answers.getOrDefault(db.key(campaignId, companyId), Map.of()));
+    /** Full evaluation (indicators, components, computed metrics, warnings) of one entity for one cycle. */
+    public Evaluation evaluate(Long campaignId, Long companyId) {
+        Map<String, Double> raw = new HashMap<>(db.data.getOrDefault(db.key(campaignId, companyId), Map.of()));
+        Company co = db.company(companyId);
+        if (!raw.isEmpty() && !raw.containsKey("employees_total") && co != null && co.employees > 0)
+            raw.put("employees_total", (double) co.employees);      // headcount of the entity record, if not typed in the form
+        Map<String, Double> prev = null;
+        Campaign c = db.campaign(campaignId);
+        if (c != null) {
+            for (int i = db.campaigns.size() - 1; i >= 0; i--) {
+                Campaign p = db.campaigns.get(i);
+                if (p.id < c.id && db.hasData(p.id, companyId)) {
+                    prev = new HashMap<>(db.data.get(db.key(p.id, companyId)));
+                    if (!prev.containsKey("employees_total") && co != null && co.employees > 0) prev.put("employees_total", (double) co.employees);
+                    break;
+                }
+            }
+        }
+        Settings w = db.settings;
+        return Engine.evaluate(raw, prev, db.factors, db.thresholds, w.weightE, w.weightS, w.weightG);
     }
 
-    public Score score(Map<Long, Integer> ans) {
-        double[] sum = new double[3], max = new double[3];
-        int answered = 0;
-        for (Question q : db.questions) {
-            int i = idx(q.pillar);
-            max[i] += q.weight * 4.0;
-            Integer a = ans.get(q.id);
-            if (a != null) { sum[i] += q.weight * a; answered++; }
-        }
+    public Score score(Long campaignId, Long companyId) { return toScore(evaluate(campaignId, companyId)); }
+
+    public Score toScore(Evaluation ev) {
         Score s = new Score();
-        s.e = r1(max[0] == 0 ? 0 : sum[0] * 100 / max[0]);
-        s.s = r1(max[1] == 0 ? 0 : sum[1] * 100 / max[1]);
-        s.g = r1(max[2] == 0 ? 0 : sum[2] * 100 / max[2]);
-        Settings w = db.settings;
-        double tw = Math.max(1, w.weightE + w.weightS + w.weightG);
-        s.overall = r1((s.e * w.weightE + s.s * w.weightS + s.g * w.weightG) / tw);
-        s.answered = answered;
-        s.total = db.questions.size();
-        s.rating = rating(s.overall);
+        s.e = ev.e; s.s = ev.s; s.g = ev.g; s.overall = ev.overall;
+        s.answered = ev.evaluated; s.total = Catalog.INDICATORS.size(); s.coverage = ev.coverage;
+        s.rating = !s.isStarted() ? "Initial" : ev.coverage < MIN_COVERAGE ? "Insufficient" : rating(ev.overall);
         return s;
     }
 
@@ -48,7 +58,10 @@ public class ScoringService {
     public Double prevOverall(Long companyId, Campaign c) {
         for (int i = db.campaigns.size() - 1; i >= 0; i--) {
             Campaign p = db.campaigns.get(i);
-            if (p.id < c.id && db.answers.containsKey(db.key(p.id, companyId))) return score(p.id, companyId).overall;
+            if (p.id < c.id && db.hasData(p.id, companyId)) {
+                Score s = score(p.id, companyId);
+                if (s.isStarted()) return s.overall;
+            }
         }
         return null;
     }
@@ -56,7 +69,7 @@ public class ScoringService {
     public Score latestScore(Long companyId) {
         for (int i = db.campaigns.size() - 1; i >= 0; i--) {
             Campaign p = db.campaigns.get(i);
-            if (db.answers.containsKey(db.key(p.id, companyId))) return score(p.id, companyId);
+            if (db.hasData(p.id, companyId)) return score(p.id, companyId);
         }
         return null;
     }
@@ -87,9 +100,11 @@ public class ScoringService {
         List<String> labels = new ArrayList<>();
         List<Double> values = new ArrayList<>();
         for (Campaign c : db.campaigns) {
-            if (db.answers.containsKey(db.key(c.id, companyId))) {
+            if (db.hasData(c.id, companyId)) {
+                Score s = score(c.id, companyId);
+                if (!s.isStarted()) continue;
                 labels.add(c.name);
-                values.add(score(c.id, companyId).overall);
+                values.add(s.overall);
             }
         }
         Map<String, Object> m = new LinkedHashMap<>();
@@ -97,13 +112,5 @@ public class ScoringService {
         return m;
     }
 
-    public List<QuestionResult> details(Long campaignId, Long companyId) {
-        Map<Long, Integer> ans = db.answers.getOrDefault(db.key(campaignId, companyId), Map.of());
-        List<QuestionResult> out = new ArrayList<>();
-        for (Question q : db.questions) out.add(new QuestionResult(q, ans.get(q.id)));
-        return out;
-    }
-
-    private static int idx(String p) { return "E".equals(p) ? 0 : "S".equals(p) ? 1 : 2; }
     public static double r1(double v) { return Math.round(v * 10) / 10.0; }
 }

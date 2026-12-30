@@ -53,7 +53,7 @@
       </div>
       <div class="row2">
         <div class="field"><label>[[#{c.pillar}]]</label><select name="pillar"><option value="E" th:text="#{pillar.E}">E</option><option value="S" th:text="#{pillar.S}">S</option><option value="G" th:text="#{pillar.G}">G</option></select></div>
-        <div class="field"><label>[[#{ev.related}]]</label><select name="questionCode"><option value="" th:text="#{ev.general}">General</option><option th:each="q : ${questions}" th:value="${q.code}" th:text="${q.code} + ' · ' + ${#strings.abbreviate(@i18n.qText(q),38)}"></option></select></div>
+        <div class="field"><label>[[#{ev.related}]]</label><select name="questionCode"><option value="" th:text="#{ev.general}">General</option><option th:each="q : ${questions}" th:value="${q.code}" th:text="${q.code} + ' · ' + ${#strings.abbreviate(@i18n.indName(q),38)}"></option></select></div>
       </div>
       <div class="field"><label>[[#{ev.note}]]</label><input name="comment" maxlength="200"></div>
       <div class="field"><label>[[#{c.file}]]</label><input type="file" name="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg"><p class="hint">[[#{ev.fileHint}]]</p></div>

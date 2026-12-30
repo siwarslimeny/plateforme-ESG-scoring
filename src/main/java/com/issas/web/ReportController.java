@@ -1,5 +1,6 @@
 package com.issas.web;
 
+import com.issas.engine.*;
 import com.issas.model.*;
 import com.issas.service.*;
 import org.springframework.http.*;
@@ -70,9 +71,12 @@ public class ReportController {
             Company co = db.company(r.companyId);
             m.addAttribute("company", co);
             if (co != null) {
-                m.addAttribute("score", scoring.score(c.id, co.id));
+                Evaluation ev = scoring.evaluate(c.id, co.id);
+                m.addAttribute("score", scoring.toScore(ev));
                 m.addAttribute("prevOverall", scoring.prevOverall(co.id, c));
-                m.addAttribute("details", scoring.details(c.id, co.id));
+                m.addAttribute("details", ev.indicators);
+                m.addAttribute("info", ev.info);
+                m.addAttribute("warnings", ev.warnings.stream().map(i18n::warning).toList());
                 m.addAttribute("notes", db.notes.getOrDefault(db.key(c.id, co.id), Map.of()));
                 m.addAttribute("a", analysis.generate(c.id, co.id));
                 m.addAttribute("status", db.statusOf(c.id, co.id));
@@ -101,12 +105,19 @@ public class ReportController {
                   .append(row.score.e).append(',').append(row.score.s).append(',').append(row.score.g).append(',')
                   .append(row.score.overall).append(',').append(row.score.rating).append(',').append(csv(row.status)).append('\n');
         } else if (c != null) {
-            Map<Long, String> nt = db.notes.getOrDefault(db.key(c.id, r.companyId), Map.of());
-            sb.append("Code,Pillar,Criterion,Reference,Weight,Level (0-4),Justification\n");
-            for (QuestionResult q : scoring.details(c.id, r.companyId))
-                sb.append(q.question.code).append(',').append(q.question.pillar).append(',').append(csv(q.question.text)).append(',')
-                  .append(csv(q.question.ref)).append(',').append(q.question.weight).append(',').append(q.level == null ? "" : q.level).append(',')
-                  .append(csv(nt.get(q.question.id))).append('\n');
+            Map<String, String> nt = db.notes.getOrDefault(db.key(c.id, r.companyId), Map.of());
+            Evaluation ev = scoring.evaluate(c.id, r.companyId);
+            sb.append("Code,Pillar,Indicator,Reference,Weight,Score (0-100),Data coverage (%),Component,Value,Target,Component score,Source / note\n");
+            for (IndicatorResult ir : ev.indicators) {
+                Indicator in = ir.indicator;
+                String head = in.code + "," + in.pillar + "," + csv(i18n.indName(in)) + "," + csv(in.ref) + "," + in.weight + ","
+                        + (ir.score == null ? "" : ir.score) + "," + ir.coverage + ",";
+                for (ComponentResult cr : ir.components)
+                    sb.append(head).append(csv(i18n.comp(in.code, cr.component.id))).append(',').append(csv(i18n.value(cr))).append(',')
+                      .append(csv(i18n.target(cr))).append(',').append(cr.score == null ? "" : cr.score).append(',').append(csv(nt.get(in.code))).append('\n');
+            }
+            sb.append('\n').append("Calculated metric,Value\n");
+            ev.info.forEach((k, v) -> sb.append(csv(i18n.info(k) + " (" + i18n.infoUnit(k) + ")")).append(',').append(I18n.num(v)).append('\n'));
         }
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("issas-report-" + id + ".csv").build().toString())

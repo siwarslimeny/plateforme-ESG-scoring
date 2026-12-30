@@ -47,8 +47,49 @@
             <div class="field"><label>[[#{pillar.S}]] (%)</label><input type="number" name="weightS" min="0" max="100" th:value="${settings.weightS}" required></div>
             <div class="field"><label>[[#{pillar.G}]] (%)</label><input type="number" name="weightG" min="0" max="100" th:value="${settings.weightG}" required></div>
           </div>
-          <p class="hint" style="margin-bottom:14px" th:text="#{set.bankInfo(${questionCount})}"></p>
+          <p class="hint" style="margin-bottom:14px" th:text="#{set.bankInfo(${indicatorCount})}"></p>
           <button class="btn" type="submit">[[#{set.saveWeights}]]</button>
+        </form>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3>[[#{set.factors}]]</h3></div>
+        <form method="post" th:action="@{/settings/factors}">
+          <p class="sub" style="margin-bottom:14px">[[#{set.factorsText}]]</p>
+          <div class="row2" style="grid-template-columns:repeat(3,1fr)">
+            <div class="field"><label>[[#{set.ef.diesel}]]</label><input type="number" step="any" min="0" name="efDiesel" th:value="${@i18n.num(factors.efDiesel)}" required></div>
+            <div class="field"><label>[[#{set.ef.gasoline}]]</label><input type="number" step="any" min="0" name="efGasoline" th:value="${@i18n.num(factors.efGasoline)}" required></div>
+            <div class="field"><label>[[#{set.ef.lpg}]]</label><input type="number" step="any" min="0" name="efLpg" th:value="${@i18n.num(factors.efLpg)}" required></div>
+            <div class="field"><label>[[#{set.ef.gas}]]</label><input type="number" step="any" min="0" name="efGas" th:value="${@i18n.num(factors.efGas)}" required></div>
+            <div class="field"><label>[[#{set.ef.grid}]]</label><input type="number" step="any" min="0" name="efGrid" th:value="${@i18n.num(factors.efGrid)}" required></div>
+            <div></div>
+            <div class="field"><label>[[#{set.kwh.diesel}]]</label><input type="number" step="any" min="0" name="kwhDiesel" th:value="${@i18n.num(factors.kwhDiesel)}" required></div>
+            <div class="field"><label>[[#{set.kwh.gasoline}]]</label><input type="number" step="any" min="0" name="kwhGasoline" th:value="${@i18n.num(factors.kwhGasoline)}" required></div>
+            <div class="field"><label>[[#{set.kwh.lpg}]]</label><input type="number" step="any" min="0" name="kwhLpg" th:value="${@i18n.num(factors.kwhLpg)}" required></div>
+            <div class="field"><label>[[#{set.kwh.gas}]]</label><input type="number" step="any" min="0" name="kwhGas" th:value="${@i18n.num(factors.kwhGas)}" required></div>
+          </div>
+          <button class="btn" type="submit">[[#{c.save}]]</button>
+        </form>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3>[[#{set.thresholds}]]</h3></div>
+        <form method="post" th:action="@{/settings/thresholds}">
+          <p class="sub" style="margin-bottom:14px">[[#{set.thresholdsText}]]</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>[[#{c.code}]]</th><th>[[#{self.compCol}]]</th><th>[[#{self.rule}]]</th><th>[[#{self.worst}]]</th><th>[[#{self.target}]]</th></tr></thead>
+            <tbody th:each="i : ${indicators}">
+              <th:block th:each="c : ${i.components}" th:if="${c.numeric}">
+                <tr>
+                  <td><span class="pill" th:classappend="${i.pillar}" th:text="${i.code}" style="width:auto;padding:0 8px"></span></td>
+                  <td><span th:text="${@i18n.comp(i.code, c.id)}"></span><small th:if="${!#strings.isEmpty(@i18n.unit(c.unit))}" th:text="${@i18n.unit(c.unit)}"></small></td>
+                  <td th:text="#{${'kind.' + c.kind}}"></td>
+                  <td><input type="number" step="any" style="width:110px" th:name="'w_' + ${i.code + '.' + c.id}" th:value="${@i18n.num(thr[i.code + '.' + c.id][0])}" required></td>
+                  <td><input type="number" step="any" style="width:110px" th:name="'t_' + ${i.code + '.' + c.id}" th:value="${@i18n.num(thr[i.code + '.' + c.id][1])}" required></td>
+                </tr>
+              </th:block>
+            </tbody>
+          </table></div>
+          <div class="actions" style="margin-top:14px"><button class="btn" type="submit" name="action" value="save">[[#{c.save}]]</button>
+            <button class="btn ghost" type="submit" name="action" value="reset" formnovalidate><i class="bi bi-arrow-counterclockwise"></i> [[#{set.thresholdsReset}]]</button></div>
         </form>
       </div>
     </div>

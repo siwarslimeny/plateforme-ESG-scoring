@@ -1,5 +1,6 @@
 package com.issas.web;
 
+import com.issas.engine.*;
 import com.issas.model.*;
 import com.issas.service.*;
 import org.springframework.stereotype.Controller;
@@ -10,7 +11,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** The self-assessment questionnaire: the auditor answers directly, no validation step. */
+/** Data collection: the entity types in measured figures and facts; scores are computed, never chosen. */
 @Controller
 @RequestMapping("/questionnaires")
 public class QuestionnaireController {
@@ -32,21 +33,28 @@ public class QuestionnaireController {
         m.addAttribute("campaignLabel", i18n.campaignName(c));
         m.addAttribute("companies", sel.companiesFor(c));
         m.addAttribute("company", co);
-        Map<String, List<Question>> groups = new LinkedHashMap<>();
+        Map<String, List<Indicator>> groups = new LinkedHashMap<>();
         groups.put("E", new ArrayList<>()); groups.put("S", new ArrayList<>()); groups.put("G", new ArrayList<>());
-        for (Question q : db.questions) groups.computeIfAbsent(q.pillar, k -> new ArrayList<>()).add(q);
+        for (Indicator i : Catalog.INDICATORS) groups.get(i.pillar).add(i);
         m.addAttribute("groups", groups);
-        List<String> scale = new ArrayList<>();
-        for (int i = 0; i <= 4; i++) scale.add(i18n.msg("scale." + i));
-        m.addAttribute("scale", scale);
-        m.addAttribute("allQuestions", db.questions);
+        m.addAttribute("generalFields", Catalog.GENERAL);
+        m.addAttribute("indicators", Catalog.INDICATORS);
+        m.addAttribute("factors", db.factors);
         if (c != null && co != null) {
             String st = db.statusOf(c.id, co.id);
             boolean active = "Active".equals(c.status);
+            Evaluation ev = scoring.evaluate(c.id, co.id);
+            Map<String, String> vals = new HashMap<>();
+            db.data.getOrDefault(db.key(c.id, co.id), Map.of()).forEach((k, v) -> vals.put(k, I18n.num(v)));
+            Map<String, IndicatorResult> res = new HashMap<>();
+            for (IndicatorResult r : ev.indicators) res.put(r.indicator.code, r);
             m.addAttribute("status", st);
-            m.addAttribute("answers", db.answers.getOrDefault(db.key(c.id, co.id), Map.of()));
+            m.addAttribute("vals", vals);
+            m.addAttribute("res", res);
+            m.addAttribute("ev", ev);
+            m.addAttribute("warnings", ev.warnings.stream().map(i18n::warning).toList());
             m.addAttribute("notes", db.notes.getOrDefault(db.key(c.id, co.id), Map.of()));
-            m.addAttribute("score", scoring.score(c.id, co.id));
+            m.addAttribute("score", scoring.toScore(ev));
             m.addAttribute("editable", active && !st.equals("Completed"));
             m.addAttribute("canReopen", active && st.equals("Completed"));
             Map<String, Long> docs = new HashMap<>();
@@ -66,39 +74,51 @@ public class QuestionnaireController {
         if (c == null || !"Active".equals(c.status) || !c.companyIds.contains(company)) { Flash.err(ra, "flash.q.notOpen"); return back; }
         if (db.statusOf(campaign, company).equals("Completed")) { Flash.err(ra, "flash.q.locked"); return back; }
         String k = db.key(campaign, company);
-        Map<Long, Integer> m = new HashMap<>(db.answers.getOrDefault(k, Map.of()));
-        Map<Long, String> nt = new HashMap<>(db.notes.getOrDefault(k, Map.of()));
-        p.forEach((key, v) -> {
-            try {
-                if (key.startsWith("a_")) {
-                    long qid = Long.parseLong(key.substring(2));
-                    int val = Integer.parseInt(v);
-                    if (val >= 0 && val <= 4 && db.question(qid) != null) m.put(qid, val);
-                } else if (key.startsWith("n_")) {
-                    long qid = Long.parseLong(key.substring(2));
-                    if (db.question(qid) != null) { if (v.isBlank()) nt.remove(qid); else nt.put(qid, v.trim().length() > 500 ? v.trim().substring(0, 500) : v.trim()); }
-                }
-            } catch (NumberFormatException ignored) { }
-        });
-        db.answers.put(k, new ConcurrentHashMap<>(m));
+        Map<String, Double> m = new HashMap<>(db.data.getOrDefault(k, Map.of()));
+        Map<String, String> nt = new HashMap<>(db.notes.getOrDefault(k, Map.of()));
+        List<String> invalid = new ArrayList<>();
+        for (Map.Entry<String, String> e : p.entrySet()) {
+            String key = e.getKey(), v = e.getValue() == null ? "" : e.getValue().trim();
+            if (key.startsWith("f_")) {
+                String fk = key.substring(2);
+                FieldDef fd = Catalog.field(fk);
+                if (fd == null) continue;
+                if (v.isEmpty()) { m.remove(fk); continue; }
+                try {
+                    double d = Double.parseDouble(v.replace(',', '.').replace(" ", ""));
+                    if (Double.isNaN(d) || Double.isInfinite(d) || d < 0 || (fd.yesNo && d != 0 && d != 1)) throw new NumberFormatException();
+                    m.put(fk, d);
+                } catch (NumberFormatException ex) { invalid.add(i18n.field(fk)); }
+            } else if (key.startsWith("n_")) {
+                String code = key.substring(2);
+                if (Catalog.get(code) == null) continue;
+                if (v.isEmpty()) nt.remove(code); else nt.put(code, v.length() > 500 ? v.substring(0, 500) : v);
+            }
+        }
+        db.data.put(k, new ConcurrentHashMap<>(m));
         db.notes.put(k, new ConcurrentHashMap<>(nt));
+        if (!invalid.isEmpty()) {
+            db.status.put(k, "In progress");
+            Flash.err(ra, "flash.q.invalid", String.join(", ", invalid));
+            return back;
+        }
         if ("complete".equals(action)) {
-            long answered = db.questions.stream().filter(q -> m.containsKey(q.id)).count();
-            if (answered < db.questions.size()) {
+            Score s = scoring.score(campaign, company);
+            if (s.coverage < ScoringService.MIN_COVERAGE) {
                 db.status.put(k, "In progress");
-                Flash.err(ra, "flash.q.incomplete", db.questions.size(), answered);
+                Flash.err(ra, "flash.q.incomplete", (int) ScoringService.MIN_COVERAGE, s.coverage);
                 return back;
             }
             db.status.put(k, "Completed");
             Flash.ok(ra, "flash.q.completed");
         } else {
-            db.status.put(k, "In progress");
+            db.status.put(k, m.isEmpty() ? "Not started" : "In progress");
             Flash.ok(ra, "flash.q.saved");
         }
         return back;
     }
 
-    /** Reopens a completed self-assessment so the answers can be amended (only while the cycle is active). */
+    /** Reopens a completed data sheet so the figures can be amended (only while the cycle is active). */
     @PostMapping("/reopen")
     public String reopen(@RequestParam Long campaign, @RequestParam Long company, RedirectAttributes ra) {
         String back = "redirect:/questionnaires?campaign=" + campaign + "&company=" + company;
@@ -107,34 +127,5 @@ public class QuestionnaireController {
         db.status.put(db.key(campaign, company), "In progress");
         Flash.ok(ra, "flash.q.reopened");
         return back;
-    }
-
-    /** Creates a question, or updates it when an id is given. Edited questions keep the text typed by the user in every language. */
-    @PostMapping("/bank/save")
-    public String save(@RequestParam(required = false) Long id, @RequestParam String pillar, @RequestParam String code,
-                       @RequestParam String text, @RequestParam String ref, @RequestParam int weight,
-                       @RequestParam String recommendation, RedirectAttributes ra) {
-        String cd = code.trim().toUpperCase();
-        if (!List.of("E", "S", "G").contains(pillar) || weight < 1 || weight > 3 || cd.isBlank()) { Flash.err(ra, "flash.bank.invalid"); return "redirect:/questionnaires"; }
-        if (db.questions.stream().anyMatch(q -> q.code.equals(cd) && !q.id.equals(id))) { Flash.err(ra, "flash.bank.dupCode", cd); return "redirect:/questionnaires"; }
-        Question q = id == null ? null : db.question(id);
-        if (q == null) {
-            Question nq = new Question(db.nextId(), pillar, cd, text.trim(), ref.trim(), weight, recommendation.trim());
-            nq.custom = true;
-            db.questions.add(nq);
-            Flash.ok(ra, "flash.bank.added");
-        } else {
-            q.pillar = pillar; q.code = cd; q.text = text.trim(); q.ref = ref.trim(); q.weight = weight; q.action = recommendation.trim();
-            q.custom = true;
-            Flash.ok(ra, "flash.bank.updated", cd);
-        }
-        return "redirect:/questionnaires";
-    }
-
-    @PostMapping("/bank/delete/{id}")
-    public String delete(@PathVariable Long id, RedirectAttributes ra) {
-        Question q = db.question(id);
-        if (q != null) { db.questions.remove(q); Flash.ok(ra, "flash.bank.removed", q.code); }
-        return "redirect:/questionnaires";
     }
 }

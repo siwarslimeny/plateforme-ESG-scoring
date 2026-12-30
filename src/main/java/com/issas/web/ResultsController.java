@@ -1,5 +1,6 @@
 package com.issas.web;
 
+import com.issas.engine.*;
 import com.issas.model.*;
 import com.issas.service.*;
 import org.springframework.stereotype.Controller;
@@ -34,10 +35,14 @@ public class ResultsController {
         m.addAttribute("company", co);
         Map<String, Object> ch = new LinkedHashMap<>();
         if (co != null) {
-            Score s = scoring.score(c.id, co.id);
+            Evaluation ev = scoring.evaluate(c.id, co.id);
+            Score s = scoring.toScore(ev);
             m.addAttribute("score", s);
+            m.addAttribute("ev", ev);
             m.addAttribute("status", db.statusOf(c.id, co.id));
-            m.addAttribute("details", scoring.details(c.id, co.id));
+            m.addAttribute("details", ev.indicators);
+            m.addAttribute("info", ev.info);
+            m.addAttribute("warnings", ev.warnings.stream().map(i18n::warning).toList());
             m.addAttribute("notes", db.notes.getOrDefault(db.key(c.id, co.id), Map.of()));
             ch.put("entity", List.of(s.e, s.s, s.g));
             ch.put("average", List.of(avg[0], avg[1], avg[2]));

@@ -47,12 +47,20 @@
         <h2>[[#{plan.actions}]]</h2>
         <ol><li th:each="r : ${a.recs}"><b th:text="${r.code}"></b> <span th:text="${r.title}"></span> <small>(<span th:text="${@i18n.level(r.priority)}"></span> [[#{rep.priorityWord}]], <span th:text="${@i18n.timeline(r.timeline)}"></span>, <span th:text="${@i18n.status(r.status)}"></span>)</small></li></ol>
       </div>
+      <p><b>[[#{self.coverage}]] :</b> <span th:text="${score.coverage} + ' %'"></span></p>
+      <ul th:if="${!#lists.isEmpty(warnings)}"><li th:each="w : ${warnings}" th:text="${w}"></li></ul>
+      <h2 th:if="${!#maps.isEmpty(info)}">[[#{res.computed}]]</h2>
+      <div class="table-wrap" th:if="${!#maps.isEmpty(info)}"><table>
+        <tbody><tr th:each="m : ${info}"><td th:text="${@i18n.info(m.key)}"></td><td><b th:text="${@i18n.num(m.value)}"></b> <span th:text="${@i18n.infoUnit(m.key)}"></span></td></tr></tbody></table></div>
       <h2>[[#{rep.detail}]]</h2>
       <div class="table-wrap"><table>
-        <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{c.level}]]</th></tr></thead>
-        <tbody><tr th:each="d : ${details}"><td th:text="${d.question.code}"></td>
-          <td><span th:text="${@i18n.qText(d.question)}"></span><small th:if="${notes[d.question.id] != null}" th:text="${notes[d.question.id]}"></small></td>
-          <td th:text="${d.question.ref}"></td><td th:text="${d.level != null} ? ${d.level} + ' / 4' : '—'"></td></tr></tbody></table></div>
+        <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{res.score}]]</th></tr></thead>
+        <tbody><tr th:each="d : ${details}"><td th:text="${d.indicator.code}"></td>
+          <td><span th:text="${@i18n.indName(d.indicator)}"></span>
+            <small th:each="cr : ${d.components}" th:if="${cr.value != null}" th:text="${@i18n.comp(d.indicator.code, cr.component.id)} + ' : ' + ${@i18n.value(cr)} + ' → ' + ${@i18n.target(cr)}"></small>
+            <small th:if="${notes[d.indicator.code] != null}" th:text="${notes[d.indicator.code]}"></small></td>
+          <td th:text="${d.indicator.ref}"></td>
+          <td th:text="${d.score != null} ? ${d.score} + ' / 100' : (${d.notApplicable} ? #{res.na} : '—')"></td></tr></tbody></table></div>
     </th:block>
     <p class="sub" style="margin-top:30px;font-size:12px">[[#{rep.method}]]</p>
   </article>

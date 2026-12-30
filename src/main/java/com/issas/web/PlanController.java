@@ -48,7 +48,7 @@ public class PlanController {
                          @RequestParam String status, @RequestParam(defaultValue = "") String owner,
                          @RequestParam(defaultValue = "") String due, RedirectAttributes ra) {
         String back = "redirect:/plan?campaign=" + campaign + "&company=" + company;
-        if (!List.of("Todo", "Doing", "Done").contains(status) || db.questions.stream().noneMatch(q -> q.code.equals(code))) return back;
+        if (!List.of("Todo", "Doing", "Done").contains(status) || com.issas.engine.Catalog.get(code) == null) return back;
         ActionItem it = new ActionItem();
         it.status = status; it.owner = owner.trim(); it.due = due.trim();
         db.actions.put(db.key(campaign, company) + ":" + code, it);

@@ -61,7 +61,7 @@ public class CampaignController {
         }
         List<String> blocked = new ArrayList<>();
         for (Long old : c.companyIds) {
-            if (!companyIds.contains(old) && db.answers.containsKey(db.key(c.id, old))) {
+            if (!companyIds.contains(old) && db.data.containsKey(db.key(c.id, old))) {
                 Company co = db.company(old);
                 blocked.add(co == null ? String.valueOf(old) : co.name);
             }

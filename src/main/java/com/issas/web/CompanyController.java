@@ -62,7 +62,7 @@ public class CompanyController {
             db.companies.remove(c);
             db.campaigns.forEach(x -> x.companyIds.remove(id));
             String suffix = ":" + id;
-            db.answers.keySet().removeIf(k -> k.endsWith(suffix));
+            db.data.keySet().removeIf(k -> k.endsWith(suffix));
             db.status.keySet().removeIf(k -> k.endsWith(suffix));
             db.notes.keySet().removeIf(k -> k.endsWith(suffix));
             db.evidence.removeIf(e -> id.equals(e.companyId));

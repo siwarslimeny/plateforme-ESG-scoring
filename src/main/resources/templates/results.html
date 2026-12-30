@@ -21,7 +21,7 @@
   <!-- ============ DETAIL ============ -->
   <th:block th:if="${campaign != null and company != null}">
     <div class="grid g4">
-      <div class="card kpi"><div class="chip navy"><i class="bi bi-trophy"></i></div><div><div class="v" th:text="${score.overall}">0</div><div class="l">[[#{c.overall}]] · <span th:text="${@i18n.tier(score.rating)}"></span></div></div></div>
+      <div class="card kpi"><div class="chip navy"><i class="bi bi-trophy"></i></div><div><div class="v" th:text="${score.overall}">0</div><div class="l">[[#{c.overall}]] · <span th:text="${@i18n.tier(score.rating)}"></span> · [[#{self.coverage}]] <span th:text="${score.coverage} + ' %'"></span></div></div></div>
       <div class="card kpi"><div class="chip"><i class="bi bi-tree"></i></div><div><div class="v" th:text="${score.e}">0</div><div class="l">[[#{pillar.E}]]</div></div></div>
       <div class="card kpi"><div class="chip navy"><i class="bi bi-people"></i></div><div><div class="v" th:text="${score.s}">0</div><div class="l">[[#{pillar.S}]]</div></div></div>
       <div class="card kpi"><div class="chip amber"><i class="bi bi-bank"></i></div><div><div class="v" th:text="${score.g}">0</div><div class="l">[[#{pillar.G}]]</div></div></div>
@@ -36,15 +36,25 @@
       <div class="card"><div class="card-head"><h3>[[#{res.vsAvg}]]</h3></div><div class="chart"><canvas id="radar"></canvas></div></div>
       <div class="card"><div class="card-head"><h3>[[#{res.history}]]</h3></div><div class="chart"><canvas id="history"></canvas></div></div>
     </div>
+    <div class="warnbox mt" th:if="${!#lists.isEmpty(warnings)}"><b><i class="bi bi-exclamation-triangle"></i> [[#{self.warnings}]]</b>
+      <ul><li th:each="w : ${warnings}" th:text="${w}"></li></ul></div>
+    <div class="card mt" th:if="${!#maps.isEmpty(info)}">
+      <div class="card-head"><h3>[[#{res.computed}]]</h3><small>[[#{res.computedSub}]]</small></div>
+      <div class="metric-grid"><div class="metric" th:each="m : ${info}"><small th:text="${@i18n.info(m.key)}"></small><b th:text="${@i18n.num(m.value)}">0</b><span th:text="${@i18n.infoUnit(m.key)}"></span></div></div>
+    </div>
     <div class="card mt">
       <div class="card-head"><h3>[[#{res.breakdown}]]</h3><input type="search" data-live="#tbl" th:placeholder="#{res.filterCriteria}" style="width:220px"></div>
       <div class="table-wrap"><table id="tbl">
-        <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{c.weight}]]</th><th>[[#{res.maturity}]]</th></tr></thead>
+        <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{c.weight}]]</th><th>[[#{res.score}]]</th></tr></thead>
         <tbody><tr th:each="d : ${details}">
-          <td><span class="pill" th:classappend="${d.question.pillar}" th:text="${d.question.code}" style="width:auto;padding:0 8px"></span></td>
-          <td><span th:text="${@i18n.qText(d.question)}"></span><small th:if="${notes[d.question.id] != null}"><i class="bi bi-chat-left-text"></i> <span th:text="${notes[d.question.id]}"></span></small></td>
-          <td th:text="${d.question.ref}"></td><td th:text="${d.question.weight}"></td>
-          <td><div class="scoreline" th:if="${d.level != null}"><span class="lvl"><i th:each="n : ${#numbers.sequence(1,4)}" th:classappend="${n le d.level} ? 'f'"></i></span><b th:text="${d.level}"></b></div><span class="sub" th:if="${d.level == null}">[[#{res.notAnswered}]]</span></td>
+          <td><span class="pill" th:classappend="${d.indicator.pillar}" th:text="${d.indicator.code}" style="width:auto;padding:0 8px"></span></td>
+          <td><span th:text="${@i18n.indName(d.indicator)}"></span>
+            <small th:each="cr : ${d.components}" th:if="${cr.value != null}"><span th:text="${@i18n.comp(d.indicator.code, cr.component.id)} + ' : ' + ${@i18n.value(cr)} + ' → ' + ${@i18n.target(cr)}"></span><b th:if="${cr.score != null}" th:text="' (' + ${cr.score} + ')'"></b></small>
+            <small th:if="${notes[d.indicator.code] != null}"><i class="bi bi-chat-left-text"></i> <span th:text="${notes[d.indicator.code]}"></span></small></td>
+          <td th:text="${d.indicator.ref}"></td><td th:text="${d.indicator.weight}"></td>
+          <td><div class="scoreline" th:if="${d.score != null}"><div class="sbar" style="width:80px"><span th:style="'width:' + ${d.score} + '%'"></span></div><b th:text="${d.score}"></b></div>
+            <span class="sub" th:if="${d.score == null and !d.notApplicable}" th:text="#{res.insufficient(${d.coverage})}">—</span>
+            <span class="sub" th:if="${d.notApplicable}" th:text="#{res.na}">n/a</span></td>
         </tr></tbody></table></div>
     </div>
   </th:block>

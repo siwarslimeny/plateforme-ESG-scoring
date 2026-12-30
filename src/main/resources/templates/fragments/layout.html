@@ -79,13 +79,13 @@
       <span class="brand-text"><b>ISSAS</b><small>[[#{brand.tagline}]]</small></span>
     </a>
     <nav class="mainnav" id="mainnav">
-      <a class="nav-link" href="#about" th:text="#{pub.nav.about}">About</a>
-      <a class="nav-link" href="#iso14001" th:text="#{pub.nav.iso14001}">ISO 14001</a>
-      <a class="nav-link" href="#iso26000" th:text="#{pub.nav.iso26000}">ISO 26000</a>
-      <a class="nav-link" href="#compare" th:text="#{pub.nav.compare}">Compare</a>
-      <a class="nav-link" href="#tunisia" th:text="#{pub.nav.tunisia}">Tunisia</a>
-      <a class="nav-link" href="#method" th:text="#{pub.nav.method}">Method</a>
-      <a class="nav-link" href="#faq" th:text="#{pub.nav.faq}">FAQ</a>
+      <a class="nav-link" href="#about" th:href="@{/home#about}" th:text="#{pub.nav.about}">About</a>
+      <a class="nav-link" href="#iso14001" th:href="@{/home#iso14001}" th:text="#{pub.nav.iso14001}">ISO 14001</a>
+      <a class="nav-link" href="#iso26000" th:href="@{/home#iso26000}" th:text="#{pub.nav.iso26000}">ISO 26000</a>
+      <a class="nav-link" href="#compare" th:href="@{/home#compare}" th:text="#{pub.nav.compare}">Compare</a>
+      <a class="nav-link" href="#tunisia" th:href="@{/home#tunisia}" th:text="#{pub.nav.tunisia}">Tunisia</a>
+      <a class="nav-link" href="#method" th:href="@{/home#method}" th:text="#{pub.nav.method}">Method</a>
+      <a class="nav-link" href="#faq" th:href="@{/home#faq}" th:text="#{pub.nav.faq}">FAQ</a>
     </nav>
     <div class="top-right">
       <div class="dd">
@@ -106,6 +106,19 @@
 <th:block th:fragment="footer">
   <div class="footer">[[#{footer.text}]]</div>
 </th:block>
+
+<div th:fragment="dfield(f,vals,editable)" class="field dfield">
+  <label th:text="${@i18n.field(f.key)}">Field</label>
+  <div class="inp">
+    <select th:if="${f.yesNo}" th:name="'f_' + ${f.key}" th:disabled="${!editable}">
+      <option value="">—</option>
+      <option value="1" th:selected="${vals[f.key] == '1'}" th:text="#{c.yes}">Yes</option>
+      <option value="0" th:selected="${vals[f.key] == '0'}" th:text="#{c.no}">No</option>
+    </select>
+    <input th:unless="${f.yesNo}" type="number" step="any" min="0" th:name="'f_' + ${f.key}" th:value="${vals[f.key]}" th:disabled="${!editable}">
+    <span class="unit" th:text="${@i18n.unit(f.unit)}"></span>
+  </div>
+</div>
 
 <span th:fragment="tier(s)" class="badge" th:classappend="'tier-' + ${s.tier}" th:text="${@i18n.tier(s.rating)}">Tier</span>
 

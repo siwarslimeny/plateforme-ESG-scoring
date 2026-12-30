@@ -23,8 +23,13 @@
         <div><small class="sub">[[#{pillar.S}]]</small><br><b th:text="${score.s}"></b></div>
         <div><small class="sub">[[#{pillar.G}]]</small><br><b th:text="${score.g}"></b></div>
         <div><small class="sub">[[#{c.overall}]]</small><br><b class="serif" style="font-size:22px" th:text="${score.overall}"></b></div>
+        <div><small class="sub">[[#{self.coverage}]]</small><br><b th:text="${score.coverage} + ' %'"></b></div>
+        <div th:if="${score.started}"><small class="sub">[[#{c.level}]]</small><br><span th:replace="~{fragments/layout :: tier(${score})}"></span></div>
       </div>
     </div>
+
+    <div class="warnbox" th:if="${!#lists.isEmpty(warnings)}"><b><i class="bi bi-exclamation-triangle"></i> [[#{self.warnings}]]</b>
+      <ul><li th:each="w : ${warnings}" th:text="${w}"></li></ul></div>
 
     <div class="actions" style="margin-bottom:20px" th:if="${canReopen}">
       <form method="post" th:action="@{/questionnaires/reopen}" th:data-confirm="#{self.confirmReopen}">
@@ -35,65 +40,81 @@
 
     <div id="qroot">
       <div class="tabs" data-tabs="qroot">
-        <button type="button" data-tab="E" class="on"><span class="pill E">E</span> [[#{pillar.E}]]</button>
+        <button type="button" data-tab="GEN" class="on"><i class="bi bi-card-checklist"></i> [[#{self.general}]]</button>
+        <button type="button" data-tab="E"><span class="pill E">E</span> [[#{pillar.E}]]</button>
         <button type="button" data-tab="S"><span class="pill S">S</span> [[#{pillar.S}]]</button>
         <button type="button" data-tab="G"><span class="pill G">G</span> [[#{pillar.G}]]</button>
-        <button type="button" data-tab="bank"><i class="bi bi-database"></i> [[#{self.bank}]]</button>
+        <button type="button" data-tab="method"><i class="bi bi-calculator"></i> [[#{self.method}]]</button>
       </div>
 
       <form method="post" th:action="@{/questionnaires/answers}">
         <input type="hidden" name="campaign" th:value="${campaign.id}"><input type="hidden" name="company" th:value="${company.id}">
-        <div class="panel" th:each="g : ${groups}" th:data-panel="${g.key}" th:classappend="${g.key == 'E'} ? 'on'">
+
+        <div class="panel on" data-panel="GEN">
           <div class="card">
-            <div class="card-head"><h3 th:text="#{${'q.pillar.' + g.key}}">Pillar</h3>
-              <small th:text="#{self.criteria(${#lists.size(g.value)})}"></small></div>
-            <div class="q" th:each="q : ${g.value}">
-              <div class="q-top"><span class="pill" th:classappend="${q.pillar}" th:text="${q.code}" style="width:auto;padding:0 8px"></span>
-                <div><b th:text="${@i18n.qText(q)}">Criterion</b><small th:text="#{self.refWeight(${q.ref},${q.weight})}"></small>
-                  <span class="docs-tag" th:if="${docs[q.code] != null}"><i class="bi bi-paperclip"></i> <span th:text="#{self.docs(${docs[q.code]})}"></span></span></div></div>
-              <div class="scale" th:classappend="${!editable} ? 'ro'">
-                <label th:each="lbl,i : ${scale}"><input type="radio" th:name="'a_' + ${q.id}" th:value="${i.index}" th:checked="${answers[q.id] != null and answers[q.id] == i.index}" th:disabled="${!editable}"><b th:text="${i.index}">0</b><span th:text="${lbl}"></span></label>
+            <div class="card-head"><h3>[[#{self.general}]]</h3></div>
+            <p class="sub" style="margin-bottom:10px">[[#{self.generalHint}]]</p>
+            <div class="dgrid"><th:block th:each="f : ${generalFields}"><div th:replace="~{fragments/layout :: dfield(${f},${vals},${editable})}"></div></th:block></div>
+          </div>
+        </div>
+
+        <div class="panel" th:each="g : ${groups}" th:data-panel="${g.key}">
+          <div class="card">
+            <div class="card-head"><h3 th:text="#{${'q.pillar.' + g.key}}">Pillar</h3><small th:text="#{self.criteria(${#lists.size(g.value)})}"></small></div>
+            <div class="ind" th:each="i : ${g.value}">
+              <div class="ind-head">
+                <span class="pill" th:classappend="${i.pillar}" th:text="${i.code}" style="width:auto;padding:0 8px"></span>
+                <div><b th:text="${@i18n.indName(i)}">Indicator</b><small th:text="#{self.refWeight(${i.ref},${i.weight})}"></small>
+                  <span class="docs-tag" th:if="${docs[i.code] != null}"><i class="bi bi-paperclip"></i> <span th:text="#{self.docs(${docs[i.code]})}"></span></span></div>
+                <div class="ind-score">
+                  <div class="sbar" th:if="${res[i.code].score != null}" style="width:90px"><span th:style="'width:' + ${res[i.code].score} + '%'"></span></div>
+                  <b th:if="${res[i.code].score != null}" th:text="${res[i.code].score}">0</b>
+                  <span class="badge" th:if="${res[i.code].score == null and !res[i.code].notApplicable}" th:text="#{self.noScore}">—</span>
+                  <span class="badge" th:if="${res[i.code].notApplicable}" th:text="#{res.na}">n/a</span>
+                </div>
               </div>
-              <input class="note-in" type="text" maxlength="500" th:name="'n_' + ${q.id}" th:value="${notes[q.id]}" th:placeholder="#{self.notePh}" th:disabled="${!editable}" th:if="${editable or notes[q.id] != null}">
+              <div class="dgrid"><th:block th:each="f : ${i.fields}"><div th:replace="~{fragments/layout :: dfield(${f},${vals},${editable})}"></div></th:block></div>
+              <table class="comp-table">
+                <thead><tr><th>[[#{self.compCol}]]</th><th>[[#{self.valueCol}]]</th><th>[[#{self.targetCol}]]</th><th>[[#{self.scoreCol}]]</th></tr></thead>
+                <tbody><tr th:each="cr : ${res[i.code].components}">
+                  <td th:text="${@i18n.comp(i.code, cr.component.id)}"></td>
+                  <td th:text="${@i18n.value(cr)}" th:classappend="${cr.value == null} ? 'na'"></td>
+                  <td th:text="${@i18n.target(cr)}"></td>
+                  <td><b th:if="${cr.score != null}" th:text="${cr.score}"></b><span class="na" th:if="${cr.score == null}">—</span></td>
+                </tr></tbody>
+              </table>
+              <input class="note-in" type="text" maxlength="500" style="margin-top:10px" th:name="'n_' + ${i.code}" th:value="${notes[i.code]}" th:placeholder="#{self.notePh}" th:disabled="${!editable}" th:if="${editable or notes[i.code] != null}">
             </div>
           </div>
         </div>
         <div class="sticky-bar" th:if="${editable}">
-          <div style="display:flex;gap:14px;align-items:center"><div class="sbar"><span th:style="'width:' + ${score.answered * 100 / score.total} + '%'"></span></div><span th:text="#{self.answered(${score.answered},${score.total})}"></span></div>
+          <div style="display:flex;gap:14px;align-items:center"><div class="sbar"><span th:style="'width:' + ${score.coverage} + '%'"></span></div><span th:text="#{self.answered(${score.answered},${score.total},${score.coverage})}"></span></div>
           <div class="actions"><button class="btn ghost" name="action" value="save"><i class="bi bi-save"></i> [[#{self.save}]]</button><button class="btn tan" name="action" value="complete"><i class="bi bi-check2-circle"></i> [[#{self.complete}]]</button></div>
         </div>
       </form>
 
-      <div class="panel" data-panel="bank">
+      <div class="panel" data-panel="method">
         <div class="card">
-          <div class="card-head"><h3>[[#{self.bank}]]</h3><button class="btn sm" type="button" data-open="dlgQuestion"><i class="bi bi-plus-lg"></i> [[#{self.addQuestion}]]</button></div>
+          <div class="card-head"><h3>[[#{self.method}]]</h3><a class="btn sm ghost" th:href="@{/settings}"><i class="bi bi-sliders"></i> [[#{self.editThresholds}]]</a></div>
+          <p class="sub" style="margin-bottom:12px">[[#{self.methodText}]]</p>
           <div class="table-wrap"><table>
-            <thead><tr><th>[[#{c.code}]]</th><th>[[#{c.criterion}]]</th><th>[[#{c.reference}]]</th><th>[[#{c.weight}]]</th><th></th></tr></thead>
-            <tbody><tr th:each="q : ${allQuestions}"><td><span class="pill" th:classappend="${q.pillar}" th:text="${q.code}" style="width:auto;padding:0 8px"></span></td><td th:text="${@i18n.qText(q)}"></td><td th:text="${q.ref}"></td><td th:text="${q.weight}"></td>
-              <td><div class="row-actions">
-                <button class="btn sm ghost" type="button" th:title="#{c.edit}" data-open="dlgQuestion" th:data-title="#{self.editQuestion}" th:data-id="${q.id}" th:data-pillar="${q.pillar}" th:data-code="${q.code}" th:data-text="${@i18n.qText(q)}" th:data-ref="${q.ref}" th:data-weight="${q.weight}" th:data-recommendation="${@i18n.qAction(q)}"><i class="bi bi-pencil"></i></button>
-                <form th:action="@{/questionnaires/bank/delete/{id}(id=${q.id})}" method="post" th:data-confirm="#{self.confirmRemove}"><button class="btn sm danger" th:title="#{c.delete}"><i class="bi bi-trash"></i></button></form></div></td></tr></tbody>
+            <thead><tr><th>[[#{c.code}]]</th><th>[[#{self.compCol}]]</th><th>[[#{self.rule}]]</th><th>[[#{self.worst}]]</th><th>[[#{self.target}]]</th><th>[[#{c.weight}]]</th></tr></thead>
+            <tbody th:each="i : ${indicators}">
+              <tr th:each="c,st : ${i.components}">
+                <td><span class="pill" th:classappend="${i.pillar}" th:text="${i.code}" th:if="${st.first}" style="width:auto;padding:0 8px"></span></td>
+                <td th:text="${@i18n.comp(i.code, c.id)}"></td>
+                <td th:text="#{${'kind.' + c.kind}}"></td>
+                <td th:text="${c.kind.name() == 'CHECK'} ? '—' : ${@i18n.num(res[i.code].components[st.index].worst)}"></td>
+                <td th:text="${c.kind.name() == 'CHECK'} ? #{c.yes} : ${@i18n.num(res[i.code].components[st.index].target)}"></td>
+                <td th:text="${c.weight}"></td>
+              </tr>
+            </tbody>
           </table></div>
         </div>
       </div>
     </div>
   </th:block>
 </main>
-<dialog id="dlgQuestion">
-  <form method="post" th:action="@{/questionnaires/bank/save}">
-    <div class="dlg-head"><h3 class="dlg-title">[[#{self.addQuestion}]]</h3><button type="button" class="x" data-close>&times;</button></div>
-    <div class="dlg-body">
-      <input type="hidden" name="id">
-      <div class="row2"><div class="field"><label>[[#{c.pillar}]]</label><select name="pillar"><option value="E" th:text="#{pillar.E}">E</option><option value="S" th:text="#{pillar.S}">S</option><option value="G" th:text="#{pillar.G}">G</option></select></div>
-        <div class="field"><label>[[#{c.code}]]</label><input name="code" required maxlength="6" placeholder="E9"></div></div>
-      <div class="field"><label>[[#{c.criterion}]]</label><input name="text" required></div>
-      <div class="row2"><div class="field"><label>[[#{self.field.ref}]]</label><input name="ref" required placeholder="ISO 14001 §x.x"></div>
-        <div class="field"><label>[[#{self.field.weight}]]</label><input name="weight" type="number" min="1" max="3" value="2" required></div></div>
-      <div class="field"><label>[[#{self.field.action}]]</label><textarea name="recommendation" rows="2" required></textarea><p class="hint">[[#{self.field.hint}]]</p></div>
-    </div>
-    <div class="dlg-foot"><button type="button" class="btn ghost" data-close>[[#{c.cancel}]]</button><button class="btn" type="submit">[[#{c.save}]]</button></div>
-  </form>
-</dialog>
 <th:block th:replace="~{fragments/layout :: footer}"></th:block>
 </body>
 </html>

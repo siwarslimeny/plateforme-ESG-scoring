@@ -62,7 +62,7 @@ public class EvidenceController {
         m.addAttribute("campNames", camps);
         m.addAttribute("companies", db.companies);
         m.addAttribute("campaigns", sel.openOrClosed());
-        m.addAttribute("questions", db.questions);
+        m.addAttribute("questions", com.issas.engine.Catalog.INDICATORS);
         m.addAttribute("cTotal", db.evidence.size());
         m.addAttribute("cCriteria", db.evidence.stream().map(e -> e.companyId + ":" + e.campaignId + ":" + e.questionCode).filter(k -> !k.endsWith(":")).distinct().count());
         m.addAttribute("cSize", db.evidence.stream().mapToLong(e -> e.size).sum() / 1048576);
